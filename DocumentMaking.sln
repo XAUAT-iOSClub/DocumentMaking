@@ -7,6 +7,10 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Jerky", "Jerky\Jerky.csproj
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "JerkyTest", "JerkyTest\JerkyTest.csproj", "{D6291000-8F1A-4228-B60A-EB831EEBCB0F}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Making.WindowApp", "Making.WindowApp\Making.WindowApp.csproj", "{0461A0F9-762B-4B0D-B045-C97FB02D461D}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Making.WebApi", "Making.WebApi\Making.WebApi.csproj", "{18473911-AA2A-4B11-B562-B412081B0A97}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -21,6 +25,14 @@ Global
 		{D6291000-8F1A-4228-B60A-EB831EEBCB0F}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{D6291000-8F1A-4228-B60A-EB831EEBCB0F}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{D6291000-8F1A-4228-B60A-EB831EEBCB0F}.Release|Any CPU.Build.0 = Release|Any CPU
+		{0461A0F9-762B-4B0D-B045-C97FB02D461D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{0461A0F9-762B-4B0D-B045-C97FB02D461D}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{0461A0F9-762B-4B0D-B045-C97FB02D461D}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{0461A0F9-762B-4B0D-B045-C97FB02D461D}.Release|Any CPU.Build.0 = Release|Any CPU
+		{18473911-AA2A-4B11-B562-B412081B0A97}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{18473911-AA2A-4B11-B562-B412081B0A97}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{18473911-AA2A-4B11-B562-B412081B0A97}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{18473911-AA2A-4B11-B562-B412081B0A97}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
