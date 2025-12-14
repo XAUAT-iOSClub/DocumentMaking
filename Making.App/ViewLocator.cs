@@ -21,8 +21,9 @@ public class ViewLocator : IDataTemplate
 
         var typeName = param.GetType().FullName!;
         var name = typeName
+            .Replace("Page", "", StringComparison.Ordinal)
             .Replace("ViewModel", "Page", StringComparison.Ordinal)
-            .Replace("PageModel", "View", StringComparison.Ordinal);
+            .Replace("Model", "View", StringComparison.Ordinal);
         var type = Type.GetType(name);
 
         if (type != null)

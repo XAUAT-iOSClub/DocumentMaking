@@ -3,7 +3,9 @@
   <component name="AvaloniaProject">
     <option name="projectPerEditor">
       <map>
+        <entry key="Making.App/Pages/DocumentProcessingView.axaml" value="Making.App/Making.App.csproj" />
         <entry key="Making.App/Pages/HomeView.axaml" value="Making.App/Making.App.csproj" />
+        <entry key="Making.App/Views/MainWindow.axaml" value="Making.App/Making.App.csproj" />
       </map>
     </option>
   </component>

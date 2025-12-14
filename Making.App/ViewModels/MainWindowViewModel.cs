@@ -24,7 +24,7 @@ public class MainWindowViewModel(
     // 初始化页面索引
     public MainWindowViewModel()
         : this(
-            new PageNavigationService(new List<PageViewBase> { new HomePageModel() }),
+            new PageNavigationService(new List<PageViewBase> { new HomePageModel(), new DocumentProcessingModel() }),
             new ThemeService(),
             new PageIndexService(),
             new SukiToastManager(),

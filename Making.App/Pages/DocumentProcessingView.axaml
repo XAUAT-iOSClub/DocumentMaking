@@ -1,0 +1,62 @@
+<UserControl xmlns="https://github.com/avaloniaui"              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"              xmlns:viewModels="using:Making.App.ViewModels"              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="600"              x:Class="Making.App.Pages.DocumentProcessingView"              x:DataType="viewModels:DocumentProcessingModel"              d:DataContext="{d:DesignInstance viewModels:DocumentProcessingModel, IsDesignTimeCreatable=True}">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="1*" />
+            <ColumnDefinition Width="2*" />
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- 标题 -->
+        <TextBlock Grid.ColumnSpan="2" Text="文档书签替换" FontSize="24" FontWeight="Bold" Margin="10" />
+
+        <!-- 文档选择 -->
+        <StackPanel Grid.Row="1" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="10" Spacing="10">
+            <TextBox Text="{Binding DocumentPath}" Width="400" Watermark="请选择文档文件路径" />
+            <Button Content="选择文档" Command="{Binding SelectDocumentCommand}" />
+        </StackPanel>
+
+        <!-- 书签列表 -->
+        <StackPanel Grid.Row="2" Grid.Column="0" Margin="10" Spacing="10">
+            <TextBlock Text="书签列表" FontSize="18" FontWeight="Bold" />
+            <ListBox ItemsSource="{Binding BookmarkDictionary}" Height="300">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <TextBlock Text="{Binding Key}" FontWeight="Bold" Width="100"/>
+                            <TextBlock Text="{Binding Value}" Width="200"/>
+                        </StackPanel>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+
+            <!-- 添加书签 -->
+            <StackPanel Orientation="Vertical" Spacing="5">
+                <TextBlock Text="添加书签" FontSize="16" FontWeight="Bold" />
+                <StackPanel Orientation="Horizontal" Spacing="5">
+                    <TextBox Text="{Binding NewBookmarkName}" Width="150" Watermark="书签名称" />
+                    <TextBox Text="{Binding NewBookmarkValue}" Width="150" Watermark="书签值" />
+                    <Button Content="添加" Command="{Binding AddBookmarkCommand}" />
+                </StackPanel>
+            </StackPanel>
+
+            <!-- 删除书签 -->
+            <Button Content="删除选中书签" Command="{Binding RemoveBookmarkCommand}" />
+        </StackPanel>
+
+        <!-- 处理区域 -->
+        <StackPanel Grid.Row="2" Grid.Column="1" Margin="10" Spacing="10" VerticalAlignment="Top">
+            <TextBlock Text="处理选项" FontSize="18" FontWeight="Bold" />
+            <Button Content="开始处理" Command="{Binding ProcessDocumentCommand}" Width="200" Height="50" FontSize="16"
+                    IsEnabled="{Binding !IsProcessing}" />
+            <TextBlock Text="{Binding Status}" Margin="10" FontSize="14" />
+        </StackPanel>
+
+        <!-- 状态信息 -->
+        <TextBlock Grid.Row="3" Grid.ColumnSpan="2" Text="{Binding Status}" Margin="10" FontSize="14" />
+    </Grid>
+</UserControl>

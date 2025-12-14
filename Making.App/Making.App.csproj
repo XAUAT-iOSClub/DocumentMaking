@@ -31,4 +31,10 @@
     <ItemGroup>
       <ProjectReference Include="..\Jerky\Jerky.csproj" />
     </ItemGroup>
+
+    <ItemGroup>
+      <Compile Update="Pages\DocumentProcessingView.axaml.cs">
+        <DependentUpon>DocumentProcessingView.axaml</DependentUpon>
+      </Compile>
+    </ItemGroup>
 </Project>
