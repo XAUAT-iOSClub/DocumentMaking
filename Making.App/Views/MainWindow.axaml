@@ -25,7 +25,7 @@
             </Style>
         </suki:SukiSideMenu.Styles>
         <suki:SukiSideMenu.Items>
-            <suki:SukiSideMenuItem Classes="Bubble" PageContent="{Binding ActivePage}">
+            <suki:SukiSideMenuItem Classes="Bubble" PageContent="{Binding PageNavigationService.ActivePage}">
                 <suki:SukiSideMenuItem.Icon>
 
                 </suki:SukiSideMenuItem.Icon>

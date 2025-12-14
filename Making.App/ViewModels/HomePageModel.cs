@@ -1,4 +1,4 @@
-namespace Making.App.ViewModels.PageModels;
+namespace Making.App.ViewModels;
 
 public class HomePageModel : PageViewBase
 {
