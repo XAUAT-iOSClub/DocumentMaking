@@ -4,6 +4,7 @@
 /// XML帮助类
 /// </summary>
 /// <remarks>用于读写XML文件</remarks>
+// ReSharper disable once InconsistentNaming
 static class XMLHelper
 {
     /// <summary>
@@ -53,11 +54,8 @@ static class XMLHelper
     /// </summary>
     /// <param name="element">要替换内容的XElement</param>
     /// <param name="newContent">新的内容</param>
-    public static void ReplaceElementContent(XElement element, string newContent)
+    public static void ReplaceElementContent(XElement? element, string newContent)
     {
-        if (element != null)
-        {
-            element.Value = newContent;
-        }
+        element?.Value = newContent;
     }
 }
