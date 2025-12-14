@@ -2,14 +2,13 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Making.WebApi.Controllers;
 
-[Route("api/[controller]")]
 [ApiController]
+[Route("[controller]")]
 public class UserController : ControllerBase
 {
-    // GET: api/<UserController>
-    [HttpGet]
-    public IEnumerable<string> Get()
+    [HttpGet(Name = "GetUser")]
+    public string Get()
     {
-        return new[] { "value1", "value2" };
+        return "Hello World!";
     }
 }

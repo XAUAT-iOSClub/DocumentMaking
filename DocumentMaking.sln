@@ -5,13 +5,14 @@ VisualStudioVersion = 17.8.34408.163
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Jerky", "Jerky\Jerky.csproj", "{029E1BFD-5C08-4606-9001-937EEAB6ED9D}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "JerkyTest", "JerkyTest\JerkyTest.csproj", "{D6291000-8F1A-4228-B60A-EB831EEBCB0F}"
-EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Making.WindowApp", "Making.WindowApp\Making.WindowApp.csproj", "{0461A0F9-762B-4B0D-B045-C97FB02D461D}"
-EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Making.WebApi", "Making.WebApi\Making.WebApi.csproj", "{18473911-AA2A-4B11-B562-B412081B0A97}"
-EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Jerky", "Jerky", "{0D24B58C-5FDB-40F9-9558-AAD5AC35CCF6}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Making.WebApi", "Making.WebApi\Making.WebApi.csproj", "{B89A96DC-F3DC-49C7-A681-30B44D5DAA42}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution Items", "{0026BF66-AD53-4738-9BA4-DBD788F8180F}"
+	ProjectSection(SolutionItems) = preProject
+		compose.yaml = compose.yaml
+	EndProjectSection
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -23,25 +24,16 @@ Global
 		{029E1BFD-5C08-4606-9001-937EEAB6ED9D}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{029E1BFD-5C08-4606-9001-937EEAB6ED9D}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{029E1BFD-5C08-4606-9001-937EEAB6ED9D}.Release|Any CPU.Build.0 = Release|Any CPU
-		{D6291000-8F1A-4228-B60A-EB831EEBCB0F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{D6291000-8F1A-4228-B60A-EB831EEBCB0F}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{D6291000-8F1A-4228-B60A-EB831EEBCB0F}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{D6291000-8F1A-4228-B60A-EB831EEBCB0F}.Release|Any CPU.Build.0 = Release|Any CPU
-		{0461A0F9-762B-4B0D-B045-C97FB02D461D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{0461A0F9-762B-4B0D-B045-C97FB02D461D}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{0461A0F9-762B-4B0D-B045-C97FB02D461D}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{0461A0F9-762B-4B0D-B045-C97FB02D461D}.Release|Any CPU.Build.0 = Release|Any CPU
-		{18473911-AA2A-4B11-B562-B412081B0A97}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{18473911-AA2A-4B11-B562-B412081B0A97}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{18473911-AA2A-4B11-B562-B412081B0A97}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{18473911-AA2A-4B11-B562-B412081B0A97}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B89A96DC-F3DC-49C7-A681-30B44D5DAA42}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B89A96DC-F3DC-49C7-A681-30B44D5DAA42}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B89A96DC-F3DC-49C7-A681-30B44D5DAA42}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B89A96DC-F3DC-49C7-A681-30B44D5DAA42}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{029E1BFD-5C08-4606-9001-937EEAB6ED9D} = {0D24B58C-5FDB-40F9-9558-AAD5AC35CCF6}
-		{D6291000-8F1A-4228-B60A-EB831EEBCB0F} = {0D24B58C-5FDB-40F9-9558-AAD5AC35CCF6}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {C6BFF65F-B7B9-4EE2-800C-2AE2AA959081}
