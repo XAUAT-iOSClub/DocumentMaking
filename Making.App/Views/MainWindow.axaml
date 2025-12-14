@@ -25,7 +25,8 @@
             </Style>
         </suki:SukiSideMenu.Styles>
         <suki:SukiSideMenu.Items>
-            <suki:SukiSideMenuItem Classes="Bubble" PageContent="{Binding PageNavigationService.ActivePage}">
+            <suki:SukiSideMenuItem Header="{Binding PageNavigationService.ActivePage.Title}" Classes="Bubble"
+                                   PageContent="{Binding PageNavigationService.ActivePage}">
                 <suki:SukiSideMenuItem.Icon>
 
                 </suki:SukiSideMenuItem.Icon>
@@ -33,9 +34,8 @@
 
         </suki:SukiSideMenu.Items>
 
-
         <suki:SukiSideMenu.HeaderContent>
-            
+
         </suki:SukiSideMenu.HeaderContent>
         <suki:SukiSideMenu.FooterContent>
             <StackPanel HorizontalAlignment="Center" Orientation="Horizontal">
