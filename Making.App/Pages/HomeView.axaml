@@ -4,33 +4,35 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:viewModels="using:Making.App.ViewModels"
              xmlns:avalonia="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
-             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+             mc:Ignorable="d" d:DesignWidth="840" d:DesignHeight="650"
              x:Class="Making.App.Pages.HomeView"
              x:DataType="viewModels:HomePageModel">
-    <StackPanel Margin="48"
-                MaxWidth="640"
-                HorizontalAlignment="Center"
-                VerticalAlignment="Center"
-                Spacing="18">
-        <avalonia:MaterialIcon Width="64"
-                               Height="64"
-                               HorizontalAlignment="Center"
-                               Kind="FileDocumentMultipleOutline" />
-        <TextBlock HorizontalAlignment="Center"
-                   FontSize="34"
-                   FontWeight="Bold"
-                   Text="{Binding Title}" />
-        <TextBlock HorizontalAlignment="Center"
-                   FontSize="16"
-                   Opacity="0.75"
-                   Text="{Binding Description}"
-                   TextAlignment="Center"
-                   TextWrapping="Wrap" />
-        <TextBlock HorizontalAlignment="Center"
-                   FontSize="14"
-                   Opacity="0.6"
-                   Text="从左侧菜单选择「文档处理」，即可选择 Word 模板并配置书签替换。"
-                   TextAlignment="Center"
-                   TextWrapping="Wrap" />
-    </StackPanel>
+    <Grid Background="Transparent">
+        <StackPanel HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Spacing="10">
+            <Border Width="48"
+                    Height="48"
+                    CornerRadius="12"
+                    HorizontalAlignment="Center"
+                    Background="{DynamicResource AppAccentBrush}">
+                <avalonia:MaterialIcon Width="24"
+                                       Height="24"
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center"
+                                       Foreground="White"
+                                       Kind="FileDocumentMultipleOutline" />
+            </Border>
+            <TextBlock Margin="0,4,0,0"
+                       HorizontalAlignment="Center"
+                       FontSize="24"
+                       FontWeight="SemiBold"
+                       Foreground="{DynamicResource AppTextBrush}"
+                       Text="Making" />
+            <TextBlock HorizontalAlignment="Center"
+                       FontSize="11"
+                       Foreground="{DynamicResource AppSecondaryTextBrush}"
+                       Text="Word 模板生成" />
+        </StackPanel>
+    </Grid>
 </UserControl>

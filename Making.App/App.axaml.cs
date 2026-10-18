@@ -5,6 +5,7 @@ using Avalonia.Markup.Xaml;
 using Making.App.Services;
 using Making.App.ViewModels;
 using Making.App.Views;
+using Material.Icons;
 using Microsoft.Extensions.DependencyInjection;
 using SukiUI.Dialogs;
 using SukiUI.Toasts;
@@ -58,16 +59,20 @@ public partial class App : Application
         {
             var homePage = new HomePageModel
             {
-                Title = "首页",
-                Description = "iOS Club 文档生成工具：选择 Word 模板并批量替换书签。",
-                Category = "主页"
+                Title = "概览",
+                Description = "Making",
+                Category = "主页",
+                IconKind = MaterialIconKind.HomeOutline
             };
             homePage.AddTag("概览");
 
-            var documentPage = new DocumentProcessingModel();
+            var documentPage = new DocumentProcessingModel
+            {
+                IconKind = MaterialIconKind.FileDocumentOutline
+            };
             documentPage.AddTag("模板");
 
-            return new List<PageViewBase> { homePage, documentPage };
+            return new List<PageViewBase> { documentPage, homePage };
         });
 
         services.AddSingleton<PageNavigationService>();

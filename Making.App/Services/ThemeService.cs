@@ -25,12 +25,16 @@ public class ThemeService : ReactiveObject
         get => _followSystemTheme;
         set
         {
-            if (this.RaiseAndSetIfChanged(ref _followSystemTheme, value))
+            if (_followSystemTheme == value)
             {
-                if (value)
-                {
-                    ApplySystemTheme();
-                }
+                return;
+            }
+
+            this.RaiseAndSetIfChanged(ref _followSystemTheme, value);
+
+            if (value)
+            {
+                ApplySystemTheme();
             }
         }
     }

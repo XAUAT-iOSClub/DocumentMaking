@@ -33,9 +33,10 @@ public class MainWindowViewModel : ViewModelBase
 
         OpenLinkCommand = ReactiveCommand.Create<string>(OpenLink);
 
-        // 将导航服务中的所有页面添加到索引服务中
+        // 为每个页面注入侧边栏导航命令，并加入页面索引。
         foreach (var page in PageNavigationService.Pages)
         {
+            page.ActivateCommand = ReactiveCommand.Create(() => PageNavigationService.NavigateTo(page));
             PageIndexService.AddPage(page);
         }
     }

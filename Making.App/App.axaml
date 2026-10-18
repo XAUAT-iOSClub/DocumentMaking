@@ -5,13 +5,54 @@
              xmlns:sukiUi="clr-namespace:SukiUI;assembly=SukiUI"
              xmlns:materialIcons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
              RequestedThemeVariant="Default">
-    <!-- "Default" ThemeVariant follows system theme variant. "Dark" or "Light" are other available options. -->
-
     <Application.DataTemplates>
         <local:ViewLocator />
     </Application.DataTemplates>
+
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Light">
+                    <SolidColorBrush x:Key="AppBackgroundBrush" Color="#F2F2F7" />
+                    <SolidColorBrush x:Key="AppSidebarBrush" Color="#F7F7F8" />
+                    <SolidColorBrush x:Key="AppSurfaceBrush" Color="#FFFFFF" />
+                    <SolidColorBrush x:Key="AppSurfaceMutedBrush" Color="#F2F2F7" />
+                    <SolidColorBrush x:Key="AppBorderBrush" Color="#E5E5EA" />
+                    <SolidColorBrush x:Key="AppTextBrush" Color="#1C1C1E" />
+                    <SolidColorBrush x:Key="AppSecondaryTextBrush" Color="#8E8E93" />
+                    <SolidColorBrush x:Key="AppAccentBrush" Color="#007AFF" />
+                    <SolidColorBrush x:Key="AppAccentHoverBrush" Color="#006FE6" />
+                    <SolidColorBrush x:Key="AppAccentSoftBrush" Color="#E9F2FF" />
+                    <SolidColorBrush x:Key="AppSelectionBrush" Color="#E5E5EA" />
+                    <SolidColorBrush x:Key="AppDangerBrush" Color="#FF3B30" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Dark">
+                    <SolidColorBrush x:Key="AppBackgroundBrush" Color="#1C1C1E" />
+                    <SolidColorBrush x:Key="AppSidebarBrush" Color="#252527" />
+                    <SolidColorBrush x:Key="AppSurfaceBrush" Color="#2C2C2E" />
+                    <SolidColorBrush x:Key="AppSurfaceMutedBrush" Color="#3A3A3C" />
+                    <SolidColorBrush x:Key="AppBorderBrush" Color="#3A3A3C" />
+                    <SolidColorBrush x:Key="AppTextBrush" Color="#F2F2F7" />
+                    <SolidColorBrush x:Key="AppSecondaryTextBrush" Color="#98989F" />
+                    <SolidColorBrush x:Key="AppAccentBrush" Color="#0A84FF" />
+                    <SolidColorBrush x:Key="AppAccentHoverBrush" Color="#409CFF" />
+                    <SolidColorBrush x:Key="AppAccentSoftBrush" Color="#14283E" />
+                    <SolidColorBrush x:Key="AppSelectionBrush" Color="#3A3A3C" />
+                    <SolidColorBrush x:Key="AppDangerBrush" Color="#FF453A" />
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+        </ResourceDictionary>
+    </Application.Resources>
+
     <Application.Styles>
         <sukiUi:SukiTheme ThemeColor="Blue" Locale="zh-CN" />
         <materialIcons:MaterialIconStyles />
+
+        <Style Selector="TextBlock">
+            <Setter Property="FontFamily" Value="Inter" />
+        </Style>
+        <Style Selector="TextBox">
+            <Setter Property="FontFamily" Value="Inter" />
+        </Style>
     </Application.Styles>
 </Application>

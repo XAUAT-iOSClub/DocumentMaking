@@ -1,9 +1,8 @@
 using Avalonia.Controls;
-using SukiUI.Controls;
 
 namespace Making.App.Views;
 
-public partial class MainWindow : SukiWindow
+public partial class MainWindow : Window
 {
     public MainWindow()
     {

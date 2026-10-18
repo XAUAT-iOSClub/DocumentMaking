@@ -50,6 +50,7 @@ public class PageNavigationService : ReactiveObject
 
         _pages = new List<PageViewBase>(initialPages);
         _activePage = _pages[0];
+        _activePage.IsActive = true;
     }
 
     public void AddPage(PageViewBase page)
@@ -86,7 +87,9 @@ public class PageNavigationService : ReactiveObject
         if (wasActive)
         {
             var newIndex = Math.Min(index, _pages.Count - 1);
+            _activePage.IsActive = false;
             _activePage = _pages[newIndex];
+            _activePage.IsActive = true;
             RaiseNavigationStateChanged();
         }
     }
@@ -107,7 +110,9 @@ public class PageNavigationService : ReactiveObject
 
         _navigationHistory.Push(_activePage);
         _forwardHistory.Clear();
+        _activePage.IsActive = false;
         _activePage = page;
+        _activePage.IsActive = true;
         RaiseNavigationStateChanged();
     }
 
@@ -129,7 +134,9 @@ public class PageNavigationService : ReactiveObject
         }
 
         _forwardHistory.Push(_activePage);
+        _activePage.IsActive = false;
         _activePage = _navigationHistory.Pop();
+        _activePage.IsActive = true;
         RaiseNavigationStateChanged();
     }
 
@@ -141,7 +148,9 @@ public class PageNavigationService : ReactiveObject
         }
 
         _navigationHistory.Push(_activePage);
+        _activePage.IsActive = false;
         _activePage = _forwardHistory.Pop();
+        _activePage.IsActive = true;
         RaiseNavigationStateChanged();
     }
 

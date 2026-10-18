@@ -4,84 +4,360 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:viewModels="using:Making.App.ViewModels"
              xmlns:models="using:Making.App.Models"
-             mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="600"
+             xmlns:avalonia="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             mc:Ignorable="d" d:DesignWidth="1040" d:DesignHeight="700"
              x:Class="Making.App.Pages.DocumentProcessingView"
              x:DataType="viewModels:DocumentProcessingModel"
              d:DataContext="{d:DesignInstance viewModels:DocumentProcessingModel, IsDesignTimeCreatable=True}">
-    <Grid Margin="24">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-        </Grid.RowDefinitions>
+    <UserControl.Styles>
+        <Style Selector="Border.Group">
+            <Setter Property="Background" Value="{DynamicResource AppSurfaceBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AppBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="10" />
+        </Style>
+        <Style Selector="TextBlock.SectionLabel">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource AppSecondaryTextBrush}" />
+        </Style>
+        <Style Selector="TextBlock.Status">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="Foreground" Value="{DynamicResource AppSecondaryTextBrush}" />
+        </Style>
+        <Style Selector="TextBlock.Status.error">
+            <Setter Property="Foreground" Value="{DynamicResource AppDangerBrush}" />
+        </Style>
+        <Style Selector="TextBox.Search">
+            <Setter Property="Background" Value="{DynamicResource AppSurfaceMutedBrush}" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="MinHeight" Value="30" />
+            <Setter Property="Padding" Value="8,4" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="{DynamicResource AppTextBrush}" />
+        </Style>
+        <Style Selector="TextBox.Inline">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="MinHeight" Value="30" />
+            <Setter Property="Padding" Value="6,4" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Foreground" Value="{DynamicResource AppTextBrush}" />
+        </Style>
+        <Style Selector="TextBox.Inline:pointerover">
+            <Setter Property="Background" Value="{DynamicResource AppSurfaceMutedBrush}" />
+        </Style>
+        <Style Selector="TextBox.Inline:focus">
+            <Setter Property="Background" Value="{DynamicResource AppSurfaceMutedBrush}" />
+        </Style>
+        <Style Selector="Button.Icon">
+            <Setter Property="Width" Value="26" />
+            <Setter Property="Height" Value="26" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="CornerRadius" Value="6" />
+        </Style>
+        <Style Selector="Button.Primary">
+            <Setter Property="Height" Value="32" />
+            <Setter Property="Padding" Value="16,0" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="CornerRadius" Value="7" />
+            <Setter Property="Background" Value="{DynamicResource AppAccentBrush}" />
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector="Button.Primary:pointerover">
+            <Setter Property="Background" Value="{DynamicResource AppAccentHoverBrush}" />
+        </Style>
+        <Style Selector="Button.Primary:disabled">
+            <Setter Property="Opacity" Value="0.4" />
+        </Style>
+        <Style Selector="Button.Add">
+            <Setter Property="Width" Value="26" />
+            <Setter Property="Height" Value="26" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource AppAccentBrush}" />
+        </Style>
+        <Style Selector="Button.Add:pointerover">
+            <Setter Property="Background" Value="{DynamicResource AppSurfaceMutedBrush}" />
+        </Style>
+        <Style Selector="Button.Add:disabled">
+            <Setter Property="Opacity" Value="0.4" />
+        </Style>
+        <Style Selector="Border.FieldRow Button.Remove">
+            <Setter Property="Opacity" Value="0.3" />
+        </Style>
+        <Style Selector="Border.FieldRow:pointerover Button.Remove">
+            <Setter Property="Opacity" Value="1" />
+        </Style>
+    </UserControl.Styles>
 
-        <!-- 标题 -->
-        <StackPanel Grid.Row="0" Spacing="4">
-            <TextBlock Text="文档书签替换" FontSize="26" FontWeight="Bold" />
-            <TextBlock Text="选择 Word 模板，添加书签与替换值后开始处理。" Opacity="0.7" />
-        </StackPanel>
-
-        <!-- 文档选择 -->
-        <StackPanel Grid.Row="1" Margin="0,20,0,16" Spacing="6">
-            <StackPanel Orientation="Horizontal" Spacing="10">
-                <TextBox Text="{Binding DocumentPath}" Width="480" Watermark="请选择 .docx 模板文件路径" />
-                <Button Content="选择文档" Command="{Binding SelectDocumentCommand}" />
-                <Button Content="加载模板书签" Command="{Binding LoadTemplateBookmarksCommand}" />
-            </StackPanel>
-            <TextBlock FontSize="12"
-                       Opacity="0.65"
-                       Text="选择文件后会自动读取模板书签；默认已勾选“忽略书签末尾数字”，ClubName2、ClubName3 会合并为一个字段。如需按原始书签名逐个填写，取消勾选后点击“加载模板书签”。"
-                       TextWrapping="Wrap" />
-        </StackPanel>
-
-        <Grid Grid.Row="2">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="3*" />
-                <ColumnDefinition Width="2*" />
-            </Grid.ColumnDefinitions>
-
-            <!-- 书签列表与添加 -->
-            <StackPanel Grid.Column="0" Margin="0,0,20,0" Spacing="10">
-                <TextBlock Text="书签列表" FontSize="18" FontWeight="Bold" />
-                <ListBox ItemsSource="{Binding BookmarkItems}"
-                         SelectedItem="{Binding SelectedBookmark}"
-                         Height="320">
-                    <ListBox.ItemTemplate>
-                        <DataTemplate x:DataType="models:BookmarkItem">
-                            <Grid ColumnDefinitions="180,*">
-                                <TextBlock Grid.Column="0"
-                                           Text="{Binding Name}"
-                                           FontWeight="Bold"
-                                           TextTrimming="CharacterEllipsis" />
-                                <TextBlock Grid.Column="1"
-                                           Text="{Binding Value}"
-                                           TextTrimming="CharacterEllipsis" />
-                            </Grid>
-                        </DataTemplate>
-                    </ListBox.ItemTemplate>
-                </ListBox>
-
-                <StackPanel Orientation="Horizontal" Spacing="8">
-                    <TextBox Text="{Binding NewBookmarkName}" Width="180" Watermark="书签名称" />
-                    <TextBox Text="{Binding NewBookmarkValue}" Width="220" Watermark="替换值" />
-                    <Button Content="添加" Command="{Binding AddBookmarkCommand}" />
-                    <Button Content="删除选中" Command="{Binding RemoveBookmarkCommand}" />
-                </StackPanel>
-            </StackPanel>
-
-            <!-- 处理选项与状态 -->
-            <StackPanel Grid.Column="1" Spacing="12">
-                <TextBlock Text="处理选项" FontSize="18" FontWeight="Bold" />
-                <CheckBox IsChecked="{Binding TrimNumber}"
-                          Content="忽略书签末尾数字（Item1、Item2 → Item）" />
-                <Button Content="开始处理"
-                        Command="{Binding ProcessDocumentCommand}"
-                        Height="46"
-                        FontSize="16" />
-                <ProgressBar IsIndeterminate="True"
-                             IsVisible="{Binding IsProcessing}" />
-                <TextBlock Text="{Binding Status}" Margin="0,8,0,0" TextWrapping="Wrap" />
-            </StackPanel>
+    <Grid Margin="28,24,28,20" RowDefinitions="Auto,*,Auto">
+        <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,18">
+            <TextBlock FontSize="20"
+                       FontWeight="SemiBold"
+                       Foreground="{DynamicResource AppTextBrush}"
+                       Text="文档生成" />
+            <TextBlock Grid.Column="1"
+                       VerticalAlignment="Bottom"
+                       FontSize="11"
+                       Foreground="{DynamicResource AppSecondaryTextBrush}"
+                       IsVisible="{Binding HasFields}"
+                       Text="{Binding SummaryLabel}"
+                       ToolTip.Tip="{Binding FieldBreakdown}" />
         </Grid>
+
+        <Grid Grid.Row="1" RowDefinitions="Auto,*">
+            <!-- 文档设置 -->
+            <StackPanel Grid.Row="0" Spacing="6">
+                <TextBlock Classes="SectionLabel" Margin="2,0,0,0" Text="文档" />
+                <Border Classes="Group">
+                    <StackPanel>
+                        <Grid ColumnDefinitions="Auto,*,Auto" Margin="12,9">
+                            <Border Width="26"
+                                    Height="26"
+                                    CornerRadius="7"
+                                    Background="{DynamicResource AppSurfaceMutedBrush}">
+                                <avalonia:MaterialIcon Width="14"
+                                                       Height="14"
+                                                       HorizontalAlignment="Center"
+                                                       VerticalAlignment="Center"
+                                                       Foreground="{DynamicResource AppAccentBrush}"
+                                                       Kind="FileDocumentOutline" />
+                            </Border>
+                            <TextBlock Grid.Column="1"
+                                       Margin="10,0,0,0"
+                                       VerticalAlignment="Center"
+                                       FontSize="13"
+                                       FontWeight="Medium"
+                                       Foreground="{DynamicResource AppTextBrush}"
+                                       Text="{Binding DocumentFileName}"
+                                       TextTrimming="CharacterEllipsis"
+                                       ToolTip.Tip="{Binding DocumentPath}" />
+                            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="0">
+                                <Button Classes="Basic Icon"
+                                        Command="{Binding SelectDocumentCommand}"
+                                        AutomationProperties.Name="选择模板"
+                                        ToolTip.Tip="选择模板">
+                                    <avalonia:MaterialIcon Width="15"
+                                                           Height="15"
+                                                           Foreground="{DynamicResource AppSecondaryTextBrush}"
+                                                           Kind="FolderOpenOutline" />
+                                </Button>
+                                <Button Classes="Basic Icon"
+                                        Command="{Binding LoadTemplateBookmarksCommand}"
+                                        AutomationProperties.Name="重新加载字段"
+                                        ToolTip.Tip="重新加载">
+                                    <avalonia:MaterialIcon Width="15"
+                                                           Height="15"
+                                                           Foreground="{DynamicResource AppSecondaryTextBrush}"
+                                                           Kind="Refresh" />
+                                </Button>
+                            </StackPanel>
+                        </Grid>
+
+                        <Border Height="1" Background="{DynamicResource AppBorderBrush}" Margin="12,0,0,0" />
+
+                        <Grid ColumnDefinitions="*,Auto" Margin="12,7" ToolTip.Tip="忽略书签末尾数字，例如 ClubName2 → ClubName">
+                            <TextBlock VerticalAlignment="Center"
+                                       FontSize="13"
+                                       Foreground="{DynamicResource AppTextBrush}"
+                                       Text="合并后缀" />
+                            <ToggleSwitch Grid.Column="1"
+                                          IsChecked="{Binding TrimNumber}"
+                                          VerticalAlignment="Center" />
+                        </Grid>
+
+                        <Border Height="1" Background="{DynamicResource AppBorderBrush}" Margin="12,0,0,0" />
+
+                        <Grid ColumnDefinitions="*,Auto" Margin="12,7" ToolTip.Tip="未填写的字段不会改动模板">
+                            <TextBlock VerticalAlignment="Center"
+                                       FontSize="13"
+                                       Foreground="{DynamicResource AppTextBrush}"
+                                       Text="跳过空值" />
+                            <ToggleSwitch Grid.Column="1"
+                                          IsChecked="{Binding SkipEmptyValues}"
+                                          VerticalAlignment="Center" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+
+            <!-- 字段 -->
+            <Grid Grid.Row="1" RowDefinitions="Auto,*" Margin="0,16,0,0">
+                <TextBlock Grid.Row="0" Classes="SectionLabel" Margin="2,0,0,6" Text="字段" />
+
+                <Border Grid.Row="1" Classes="Group">
+                    <Grid RowDefinitions="Auto,Auto,*,Auto">
+                        <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto" Margin="10,8">
+                            <TextBox Classes="Search"
+                                     AutomationProperties.Name="搜索字段"
+                                     Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                                     Watermark="搜索">
+                                <TextBox.InnerLeftContent>
+                                    <avalonia:MaterialIcon Width="13"
+                                                           Height="13"
+                                                           Margin="2,0,6,0"
+                                                           VerticalAlignment="Center"
+                                                           Foreground="{DynamicResource AppSecondaryTextBrush}"
+                                                           Kind="Magnify" />
+                                </TextBox.InnerLeftContent>
+                            </TextBox>
+                            <Button Grid.Column="1"
+                                    Classes="Basic Icon"
+                                    Margin="4,0,0,0"
+                                    Command="{Binding ImportJsonCommand}"
+                                    AutomationProperties.Name="导入 JSON"
+                                    ToolTip.Tip="导入 JSON">
+                                <avalonia:MaterialIcon Width="15"
+                                                       Height="15"
+                                                       Foreground="{DynamicResource AppSecondaryTextBrush}"
+                                                       Kind="FileImportOutline" />
+                            </Button>
+                            <Button Grid.Column="2"
+                                    Classes="Basic Icon"
+                                    Command="{Binding ExportJsonCommand}"
+                                    AutomationProperties.Name="导出 JSON"
+                                    ToolTip.Tip="导出 JSON">
+                                <avalonia:MaterialIcon Width="15"
+                                                       Height="15"
+                                                       Foreground="{DynamicResource AppSecondaryTextBrush}"
+                                                       Kind="FileExportOutline" />
+                            </Button>
+                        </Grid>
+
+                        <Border Grid.Row="1" Height="1" Background="{DynamicResource AppBorderBrush}" />
+
+                        <Grid Grid.Row="2">
+                            <ScrollViewer Padding="4,0,4,4"
+                                          VerticalScrollBarVisibility="Auto">
+                                <ItemsControl ItemsSource="{Binding FilteredFields}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="models:BookmarkItem">
+                                            <Border Classes="FieldRow"
+                                                    BorderBrush="{DynamicResource AppBorderBrush}"
+                                                    BorderThickness="0,0,0,1"
+                                                    Padding="8,2">
+                                                <Grid ColumnDefinitions="128,*,Auto">
+                                                    <StackPanel Margin="0,0,8,0"
+                                                                VerticalAlignment="Center"
+                                                                Orientation="Horizontal"
+                                                                Spacing="5">
+                                                        <TextBlock FontSize="12"
+                                                                   FontWeight="Medium"
+                                                                   Foreground="{DynamicResource AppSecondaryTextBrush}"
+                                                                   Text="{Binding Name}"
+                                                                   TextTrimming="CharacterEllipsis"
+                                                                   ToolTip.Tip="{Binding KindLabel}" />
+                                                        <Ellipse Width="3.5"
+                                                                 Height="3.5"
+                                                                 VerticalAlignment="Center"
+                                                                 Fill="{DynamicResource AppAccentBrush}"
+                                                                 IsVisible="{Binding IsCustomField}" />
+                                                    </StackPanel>
+
+                                                    <TextBox Grid.Column="1"
+                                                             Classes="Inline"
+                                                             AcceptsReturn="True"
+                                                             MaxHeight="82"
+                                                             ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                                             Text="{Binding Value, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                             TextWrapping="Wrap"
+                                                             Watermark="值" />
+
+                                                    <Button Grid.Column="2"
+                                                            Classes="Basic Icon Remove"
+                                                            Margin="2,0,0,0"
+                                                            VerticalAlignment="Center"
+                                                            Click="RemoveFieldButton_Click"
+                                                            AutomationProperties.Name="移除字段"
+                                                            ToolTip.Tip="移除">
+                                                        <avalonia:MaterialIcon Width="13" Height="13" Kind="Close" />
+                                                    </Button>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+
+                            <StackPanel HorizontalAlignment="Center"
+                                        VerticalAlignment="Center"
+                                        IsVisible="{Binding HasNoFields}"
+                                        Spacing="6">
+                                <avalonia:MaterialIcon Width="22"
+                                                       Height="22"
+                                                       HorizontalAlignment="Center"
+                                                       Opacity="0.28"
+                                                       Kind="FileDocumentOutline" />
+                                <TextBlock FontSize="11"
+                                           Foreground="{DynamicResource AppSecondaryTextBrush}"
+                                           Text="未载入字段" />
+                            </StackPanel>
+
+                            <TextBlock HorizontalAlignment="Center"
+                                       VerticalAlignment="Center"
+                                       FontSize="11"
+                                       Foreground="{DynamicResource AppSecondaryTextBrush}"
+                                       IsVisible="{Binding HasNoVisibleFields}"
+                                       Text="无结果" />
+                        </Grid>
+
+                        <Border Grid.Row="3" Height="1" Background="{DynamicResource AppBorderBrush}" />
+
+                        <Grid Grid.Row="4" ColumnDefinitions="128,*,Auto" Margin="8,4">
+                            <TextBox Classes="Inline"
+                                     Text="{Binding NewFieldName, UpdateSourceTrigger=PropertyChanged}"
+                                     Watermark="名称" />
+                            <TextBox Grid.Column="1"
+                                     Classes="Inline"
+                                     Text="{Binding NewFieldValue, UpdateSourceTrigger=PropertyChanged}"
+                                     Watermark="值" />
+                            <Button Grid.Column="2"
+                                    Classes="Add"
+                                    Margin="2,0,0,0"
+                                    Command="{Binding AddFieldCommand}"
+                                    AutomationProperties.Name="添加字段"
+                                    ToolTip.Tip="添加">
+                                <avalonia:MaterialIcon Width="14" Height="14" Kind="Plus" />
+                            </Button>
+                        </Grid>
+                    </Grid>
+                </Border>
+            </Grid>
+        </Grid>
+
+        <!-- 底部操作栏 -->
+        <Border Grid.Row="2"
+                BorderBrush="{DynamicResource AppBorderBrush}"
+                BorderThickness="0,1,0,0"
+                Padding="0,12,0,0"
+                Margin="0,14,0,0">
+            <Grid ColumnDefinitions="*,Auto">
+                <StackPanel VerticalAlignment="Center" Spacing="4">
+                    <ProgressBar Height="2"
+                                 Minimum="0"
+                                 Maximum="{Binding FieldCount}"
+                                 Value="{Binding FilledCount}"
+                                 Foreground="{DynamicResource AppAccentBrush}"
+                                 Background="{DynamicResource AppSurfaceMutedBrush}"
+                                 IsVisible="{Binding IsBusy}" />
+                    <TextBlock Classes="Status"
+                               Classes.error="{Binding HasError}"
+                               Text="{Binding Status}"
+                               TextTrimming="CharacterEllipsis"
+                               ToolTip.Tip="{Binding Status}" />
+                </StackPanel>
+                <Button Grid.Column="1"
+                        Classes="Primary"
+                        Content="生成"
+                        Command="{Binding ProcessDocumentCommand}"
+                        ToolTip.Tip="生成并写回模板" />
+            </Grid>
+        </Border>
     </Grid>
 </UserControl>

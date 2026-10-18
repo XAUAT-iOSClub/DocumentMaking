@@ -7,7 +7,7 @@ iOS Club 的 Word 模板文档生成工具。通过将 `.docx` 模板中的书�
 - 按书签名称替换 Word 模板内容，支持一次替换多个书签
 - 支持跨段落书签，替换时保留段落、表格等文档结构，并继承原文字的字符格式
 - `TrimNumber` 选项：`Item1`、`Item2` 等书签可统一匹配 `Item`
-- Avalonia 跨平台桌面端：侧边栏页面导航、书签列表管理、处理状态提示
+- Avalonia 跨平台桌面端：苹果式极简界面、动态 KV 表单、字段搜索、JSON 导入/导出、处理状态提示
 - Web API：上传 `.docx` 模板和 JSON 数据，直接下载生成后的完整 Word 文档
 - Jerky 核心引擎可独立引用，方便集成到其他 .NET 项目
 
@@ -18,6 +18,7 @@ iOS Club 的 Word 模板文档生成工具。通过将 `.docx` 模板中的书�
 | `Jerky/` | 核心引擎，负责解析 `.docx` 并替换书签 |
 | `Jerky.Test/` | NUnit 单元测试 |
 | `Making.App/` | Avalonia 11 + ReactiveUI + SukiUI 桌面应用 |
+| `Making.App.Tests/` | 桌面端 KV 表单、JSON 编解码与处理流程测试（NUnit） |
 | `Making.WebApi/` | ASP.NET Core Web API，提供 Word 文档插值接口 |
 | `Making.WebApi.Tests/` | Web API 集成测试（NUnit + WebApplicationFactory） |
 | `.trae/documents/` | 页面导航、主题与索引服务的设计记录 |
@@ -37,13 +38,34 @@ dotnet build
 
 # 运行测试
 dotnet test Jerky.Test/Jerky.Test.csproj
+dotnet test Making.App.Tests/Making.App.Tests.csproj
 dotnet test Making.WebApi.Tests/Making.WebApi.Tests.csproj
 
 # 启动桌面应用
 dotnet run --project Making.App/Making.App.csproj
 ```
 
-启动桌面应用后，从左侧菜单进入「文档处理」，选择 `.docx` 模板。应用会自动读取模板中的书签；默认开启 `TrimNumber`，会把 `ClubName2`、`ClubName3` 等重复字段合并成一个 `ClubName` 字段。填写替换值后点击「开始处理」，结果会直接写回所选文件。
+启动桌面应用后会直接进入「生成」页，选择 `.docx` 模板。应用会自动读取模板中的书签并生成 KV 表单；默认开启 `TrimNumber`，会把 `ClubName2`、`ClubName3` 等重复字段合并成一个 `ClubName` 字段。直接在表单中填写替换值，或导入 JSON 批量填充，点击「生成」后结果会写回所选文件。
+
+## 桌面端 KV 表单
+
+「生成」页会把模板书签转换成可编辑的 Key-Value 表单：
+
+- 每个字段都可直接编辑，长文本支持多行输入；
+- 输入关键字可快速过滤字段；
+- 「导入 JSON」可批量填充表单，「导出 JSON」可把当前表单留作下次使用；
+- 可以添加模板中不存在的自定义字段；
+- 默认「跳过空值字段」，未填写的书签保持原样；关闭后，空值会清空对应书签；
+- 切换 `TrimNumber` 会自动重新加载字段，并尽量保留已经填写的内容。
+
+JSON 格式与 Web API 的 `data` 字段一致：
+
+```json
+{
+  "ClubName": "西建大开源硬件社",
+  "EventName": "百团大战"
+}
+```
 
 ## Web API
 
