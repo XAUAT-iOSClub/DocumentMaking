@@ -40,7 +40,7 @@ dotnet test Jerky.Test/Jerky.Test.csproj
 dotnet run --project Making.App/Making.App.csproj
 ```
 
-启动后从左侧菜单进入「文档处理」，选择 `.docx` 模板，添加书签名称与替换值后点击「开始处理」。处理结果会直接写回所选模板文件。
+启动后从左侧菜单进入「文档处理」，选择 `.docx` 模板。应用会自动读取模板中的书签；默认开启 `TrimNumber`，会把 `ClubName2`、`ClubName3` 等重复字段合并成一个 `ClubName` 字段。填写替换值后点击「开始处理」，结果会直接写回所选文件。
 
 ## Web API
 

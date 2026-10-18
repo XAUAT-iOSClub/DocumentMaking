@@ -81,6 +81,10 @@ await engine.ReplaceBookmarksAsync(new Dictionary<string, object>
 - 返回成功替换的书签数量
 - 文件不存在时抛出 `FileNotFoundException`
 
+### `Task<IReadOnlyList<string>> GetBookmarkNamesAsync()`
+
+读取模板中的书签名称，自动过滤 Word 内部的 `_GoBack`，用于在界面中自动列出模板字段。
+
 ## 项目结构
 
 ```

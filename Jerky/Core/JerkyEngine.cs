@@ -45,13 +45,13 @@ public class JerkyEngine
         _path = Path.GetFullPath(path);
     }
 
-    ///<summary>
-    ///替换书签
-    ///</summary>
-    ///<param name="bookmarkReplacements">书签字典&lt;书签名称, 书签值&gt;</param>
-    ///<returns>成功替换的书签数量</returns>
-    ///<exception cref="ArgumentNullException">书签字典为 null</exception>
-    ///<exception cref="FileNotFoundException">模板文件不存在</exception>
+    /// <summary>
+    /// 替换书签
+    /// </summary>
+    /// <param name="bookmarkReplacements">书签字典&lt;书签名称, 书签值&gt;</param>
+    /// <returns>成功替换的书签数量</returns>
+    /// <exception cref="ArgumentNullException">书签字典为 null</exception>
+    /// <exception cref="FileNotFoundException">模板文件不存在</exception>
     public async Task<int> ReplaceBookmarksAsync(IDictionary<string, object> bookmarkReplacements)
     {
         ArgumentNullException.ThrowIfNull(bookmarkReplacements);
@@ -67,6 +67,33 @@ public class JerkyEngine
         }
 
         return await ReplaceBookmarksInnerAsync(bookmarkReplacements);
+    }
+
+    /// <summary>
+    /// 读取模板中的书签名称
+    /// </summary>
+    /// <returns>去重后的书签名称列表（不包含 Word 内部的 _GoBack）</returns>
+    /// <exception cref="FileNotFoundException">模板文件不存在</exception>
+    public async Task<IReadOnlyList<string>> GetBookmarkNamesAsync()
+    {
+        if (!File.Exists(_path))
+        {
+            throw new FileNotFoundException("文件不存在", _path);
+        }
+
+        using var package = Package.Open(_path, FileMode.Open, FileAccess.Read);
+        var documentPart = ZipHelper.GetPackagePart(package, "/word/document.xml");
+        var documentContent = await ZipHelper.ReadPackagePartContentAsync(documentPart);
+        var document = XDocument.Parse(documentContent);
+
+        return document
+            .Descendants(W + "bookmarkStart")
+            .Select(start => start.Attribute(W + "name")?.Value)
+            .Where(name => !string.IsNullOrWhiteSpace(name) &&
+                           !string.Equals(name, "_GoBack", StringComparison.Ordinal))
+            .Select(name => name!)
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
     }
 
     private async Task<int> ReplaceBookmarksInnerAsync(IDictionary<string, object> bookmarkReplacements)

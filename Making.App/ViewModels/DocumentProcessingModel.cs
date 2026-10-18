@@ -6,6 +6,7 @@ using System.Reactive;
 using System.Reactive.Linq;
 using System.Threading.Tasks;
 using Jerky.Core;
+using Jerky.Extension;
 using Making.App.Models;
 using ReactiveUI;
 
@@ -16,7 +17,7 @@ public class DocumentProcessingModel : PageViewBase
     private string _documentPath = string.Empty;
     private string _status = "就绪";
     private bool _isProcessing;
-    private bool _trimNumber;
+    private bool _trimNumber = true;
     private BookmarkItem? _selectedBookmark;
     private string _newBookmarkName = string.Empty;
     private string _newBookmarkValue = string.Empty;
@@ -30,6 +31,10 @@ public class DocumentProcessingModel : PageViewBase
         AddTag("书签");
 
         SelectDocumentCommand = ReactiveCommand.CreateFromTask(SelectDocumentAsync);
+        LoadTemplateBookmarksCommand = ReactiveCommand.CreateFromTask(
+            LoadTemplateBookmarksAsync,
+            this.WhenAnyValue(x => x.DocumentPath)
+                .Select(path => !string.IsNullOrWhiteSpace(path)));
         AddBookmarkCommand = ReactiveCommand.Create(
             AddBookmark,
             this.WhenAnyValue(x => x.NewBookmarkName, name => !string.IsNullOrWhiteSpace(name)));
@@ -91,6 +96,7 @@ public class DocumentProcessingModel : PageViewBase
     }
 
     public ReactiveCommand<Unit, Unit> SelectDocumentCommand { get; }
+    public ReactiveCommand<Unit, Unit> LoadTemplateBookmarksCommand { get; }
     public ReactiveCommand<Unit, Unit> AddBookmarkCommand { get; }
     public ReactiveCommand<Unit, Unit> RemoveBookmarkCommand { get; }
     public ReactiveCommand<Unit, Unit> ProcessDocumentCommand { get; }
@@ -116,11 +122,66 @@ public class DocumentProcessingModel : PageViewBase
         if (!string.IsNullOrWhiteSpace(selectedPath))
         {
             DocumentPath = selectedPath;
-            Status = "文档已选择";
+            await LoadTemplateBookmarksAsync();
         }
         else
         {
             Status = "未选择文档";
+        }
+    }
+
+    private async Task LoadTemplateBookmarksAsync()
+    {
+        if (string.IsNullOrWhiteSpace(DocumentPath) || !File.Exists(DocumentPath))
+        {
+            Status = "请先选择有效的模板文件";
+            return;
+        }
+
+        try
+        {
+            var engine = new JerkyEngine(DocumentPath);
+            var names = await engine.GetBookmarkNamesAsync();
+
+            if (names.Count == 0)
+            {
+                BookmarkItems.Clear();
+                SelectedBookmark = null;
+                Status = "模板中没有书签";
+                return;
+            }
+
+            // 重新加载时保留已经填写过的值。
+            var existingValues = BookmarkItems
+                .GroupBy(item => item.Name, StringComparer.Ordinal)
+                .ToDictionary(
+                    group => group.Key,
+                    group => group.Last().Value,
+                    StringComparer.Ordinal);
+
+            var fields = TrimNumber
+                ? names
+                    .Select(name => name.RemoveTrailingDigits())
+                    .Distinct(StringComparer.Ordinal)
+                    .ToList()
+                : names.ToList();
+
+            BookmarkItems.Clear();
+            SelectedBookmark = null;
+
+            foreach (var field in fields)
+            {
+                existingValues.TryGetValue(field, out var value);
+                BookmarkItems.Add(new BookmarkItem(field, value ?? string.Empty));
+            }
+
+            Status = TrimNumber
+                ? $"已加载 {names.Count} 个书签，合并为 {fields.Count} 个字段"
+                : $"已加载 {fields.Count} 个书签";
+        }
+        catch (Exception ex)
+        {
+            Status = $"读取模板书签失败：{ex.Message}";
         }
     }
 

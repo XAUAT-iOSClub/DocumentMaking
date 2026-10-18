@@ -22,9 +22,16 @@
         </StackPanel>
 
         <!-- 文档选择 -->
-        <StackPanel Grid.Row="1" Margin="0,20,0,16" Orientation="Horizontal" Spacing="10">
-            <TextBox Text="{Binding DocumentPath}" Width="480" Watermark="请选择 .docx 模板文件路径" />
-            <Button Content="选择文档" Command="{Binding SelectDocumentCommand}" />
+        <StackPanel Grid.Row="1" Margin="0,20,0,16" Spacing="6">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+                <TextBox Text="{Binding DocumentPath}" Width="480" Watermark="请选择 .docx 模板文件路径" />
+                <Button Content="选择文档" Command="{Binding SelectDocumentCommand}" />
+                <Button Content="加载模板书签" Command="{Binding LoadTemplateBookmarksCommand}" />
+            </StackPanel>
+            <TextBlock FontSize="12"
+                       Opacity="0.65"
+                       Text="选择文件后会自动读取模板书签；默认已勾选“忽略书签末尾数字”，ClubName2、ClubName3 会合并为一个字段。如需按原始书签名逐个填写，取消勾选后点击“加载模板书签”。"
+                       TextWrapping="Wrap" />
         </StackPanel>
 
         <Grid Grid.Row="2">

@@ -79,6 +79,21 @@ public class JerkyEngineTests
     }
 
     [Test]
+    public async Task GetBookmarkNamesAsync_ShouldReturnAllBookmarkNames()
+    {
+        // Arrange
+        var engine = new JerkyEngine(_tempDocxPath);
+
+        // Act
+        var names = await engine.GetBookmarkNamesAsync();
+
+        // Assert
+        Assert.That(
+            names,
+            Is.EquivalentTo(new[] { "TestBookmark1", "TestBookmark2", "TestBookmark11" }));
+    }
+
+    [Test]
     public void ReplaceBookmarksAsync_ShouldThrowArgumentNullException_WhenBookmarkReplacementsIsNull()
     {
         // Arrange
@@ -326,6 +341,10 @@ public class JerkyEngineTests
             "  <w:bookmarkStart w:id=\"2\" w:name=\"TestBookmark11\"/>" +
             "  <w:r><w:t>OriginalValue11</w:t></w:r>" +
             "  <w:bookmarkEnd w:id=\"2\"/>" +
+            "</w:p>" +
+            "<w:p>" +
+            "  <w:bookmarkStart w:id=\"99\" w:name=\"_GoBack\"/>" +
+            "  <w:bookmarkEnd w:id=\"99\"/>" +
             "</w:p>");
     }
 
