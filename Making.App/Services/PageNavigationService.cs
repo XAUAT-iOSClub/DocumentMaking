@@ -1,106 +1,175 @@
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using Making.App.ViewModels;
 using ReactiveUI;
 
 namespace Making.App.Services;
 
+/// <summary>
+/// 页面导航服务，维护页面集合、当前页面以及前进/后退历史。
+/// </summary>
 public class PageNavigationService : ReactiveObject
 {
-    private readonly List<PageViewBase> _pages = new();
+    private readonly List<PageViewBase> _pages;
     private readonly Stack<PageViewBase> _navigationHistory = new();
     private readonly Stack<PageViewBase> _forwardHistory = new();
-    
+
     private PageViewBase _activePage;
-    
+
+    /// <summary>
+    /// 当前激活的页面。绑定到菜单的选中项时会自动记录导航历史。
+    /// </summary>
     public PageViewBase ActivePage
     {
         get => _activePage;
-        private set => this.RaiseAndSetIfChanged(ref _activePage, value);
+        set
+        {
+            // TreeView 在筛选/刷新时可能把选中项置空，这里直接忽略。
+            if (value is null || ReferenceEquals(_activePage, value))
+            {
+                return;
+            }
+
+            NavigateTo(value);
+        }
     }
-    
+
     public IReadOnlyList<PageViewBase> Pages => _pages.AsReadOnly();
     public bool CanGoBack => _navigationHistory.Count > 0;
     public bool CanGoForward => _forwardHistory.Count > 0;
-    
+
     public PageNavigationService(List<PageViewBase> initialPages)
     {
+        ArgumentNullException.ThrowIfNull(initialPages);
+
         if (initialPages.Count == 0)
         {
-            throw new System.ArgumentException("Initial pages list cannot be empty.", nameof(initialPages));
+            throw new ArgumentException("Initial pages list cannot be empty.", nameof(initialPages));
         }
-        
-        _pages.AddRange(initialPages);
-        _activePage = initialPages[0];
+
+        _pages = new List<PageViewBase>(initialPages);
+        _activePage = _pages[0];
     }
-    
+
     public void AddPage(PageViewBase page)
     {
+        ArgumentNullException.ThrowIfNull(page);
+
         if (!_pages.Contains(page))
         {
             _pages.Add(page);
         }
     }
-    
+
     public void RemovePage(PageViewBase page)
     {
-        if (_pages.Contains(page))
-        {
-            if (_activePage == page && _pages.Count > 1)
-            {
-                var index = _pages.IndexOf(page);
-                var newIndex = index == 0 ? 1 : index - 1;
-                NavigateTo(_pages[newIndex]);
-            }
-            
-            _pages.Remove(page);
-        }
-    }
-    
-    public void NavigateTo(PageViewBase page)
-    {
+        ArgumentNullException.ThrowIfNull(page);
+
         if (!_pages.Contains(page))
         {
-            throw new System.ArgumentException("Page not found in navigation service.", nameof(page));
+            return;
         }
-        
-        if (_activePage != page)
+
+        if (_pages.Count == 1)
         {
-            _navigationHistory.Push(_activePage);
-            _forwardHistory.Clear();
-            _activePage = page;
+            throw new InvalidOperationException("不能移除导航服务中的最后一个页面。");
+        }
+
+        var wasActive = ReferenceEquals(_activePage, page);
+        var index = _pages.IndexOf(page);
+
+        _pages.Remove(page);
+        RemoveFromHistory(_navigationHistory, page);
+        RemoveFromHistory(_forwardHistory, page);
+
+        if (wasActive)
+        {
+            var newIndex = Math.Min(index, _pages.Count - 1);
+            _activePage = _pages[newIndex];
+            RaiseNavigationStateChanged();
         }
     }
-    
+
+    public void NavigateTo(PageViewBase page)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+
+        if (!_pages.Contains(page))
+        {
+            throw new ArgumentException("Page not found in navigation service.", nameof(page));
+        }
+
+        if (ReferenceEquals(_activePage, page))
+        {
+            return;
+        }
+
+        _navigationHistory.Push(_activePage);
+        _forwardHistory.Clear();
+        _activePage = page;
+        RaiseNavigationStateChanged();
+    }
+
     public void NavigateToIndex(int index)
     {
         if (index < 0 || index >= _pages.Count)
         {
-            throw new System.IndexOutOfRangeException("Page index out of range.");
+            throw new IndexOutOfRangeException("Page index out of range.");
         }
-        
+
         NavigateTo(_pages[index]);
     }
-    
+
     public void GoBack()
     {
-        if (CanGoBack)
+        if (!CanGoBack)
         {
-            _forwardHistory.Push(_activePage);
-            _activePage = _navigationHistory.Pop();
+            return;
         }
+
+        _forwardHistory.Push(_activePage);
+        _activePage = _navigationHistory.Pop();
+        RaiseNavigationStateChanged();
     }
-    
+
     public void GoForward()
     {
-        if (CanGoForward)
+        if (!CanGoForward)
         {
-            _navigationHistory.Push(_activePage);
-            _activePage = _forwardHistory.Pop();
+            return;
         }
+
+        _navigationHistory.Push(_activePage);
+        _activePage = _forwardHistory.Pop();
+        RaiseNavigationStateChanged();
     }
-    
+
     public void RefreshActivePage()
     {
+        RaiseNavigationStateChanged();
+    }
+
+    private void RaiseNavigationStateChanged()
+    {
         this.RaisePropertyChanged(nameof(ActivePage));
+        this.RaisePropertyChanged(nameof(CanGoBack));
+        this.RaisePropertyChanged(nameof(CanGoForward));
+    }
+
+    private static void RemoveFromHistory(Stack<PageViewBase> history, PageViewBase page)
+    {
+        if (!history.Contains(page))
+        {
+            return;
+        }
+
+        var remaining = history.Where(item => !ReferenceEquals(item, page)).Reverse().ToList();
+        history.Clear();
+
+        foreach (var item in remaining)
+        {
+            history.Push(item);
+        }
     }
 }

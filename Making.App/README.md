@@ -1,123 +1,62 @@
 # Making.App
 
-## 介绍
+基于 Avalonia 11 的跨平台桌面端，用于选择 Word 模板、配置书签替换并调用 Jerky 引擎生成文档。
 
-Making.App 是一个基于 Avalonia UI 框架开发的跨平台桌面应用，用于文档生成和管理。它提供了友好的用户界面，让用户能够轻松使用 Jerky 文档处理引擎的功能。
+## 当前功能
 
-## 功能特性
-
-- 跨平台支持（Windows、macOS、Linux）
-- 直观的用户界面，易于操作
-- 支持 Word 文档模板管理
-- 可视化的书签替换配置
-- 批量文档生成
-- 文档预览功能
-- 项目管理功能
+- 侧边栏页面导航（首页 / 文档处理）
+- 选择 `.docx` 模板文件
+- 添加、更新、删除书签替换项，列表实时刷新
+- `TrimNumber` 选项：忽略书签名称末尾的数字
+- 处理状态与进度提示，结果直接写回模板文件
 
 ## 技术栈
 
-- **UI 框架**: Avalonia UI
-- **状态管理**: ReactiveUI
-- **架构模式**: MVVM (Model-View-ViewModel)
-- **开发语言**: C#
-- **构建工具**: .NET SDK
+- Avalonia 11 + ReactiveUI（MVVM）
+- SukiUI 主题与控件
+- Material.Icons.Avalonia
+- Microsoft.Extensions.DependencyInjection
 
-## 项目结构
+## 目录结构
 
 ```
 Making.App/
-├── Assets/               # 应用资源文件
-│   └── avalonia-logo.ico
-├── Services/             # 业务服务
-│   └── PageNavigationService.cs
-├── ViewModels/           # 视图模型
-│   ├── PageModels/       # 页面视图模型
-│   │   └── HomePageModel.cs
-│   ├── MainWindowViewModel.cs
-│   ├── PageViewBase.cs
-│   └── ViewModelBase.cs
-├── Views/                # 视图文件
-│   ├── MainWindow.axaml      # 主窗口 XAML
-│   └── MainWindow.axaml.cs   # 主窗口代码
-├── App.axaml             # 应用配置
-├── App.axaml.cs          # 应用入口代码
-├── Program.cs            # 程序入口
-├── ViewLocator.cs        # 视图定位器
-├── Making.App.csproj     # 项目文件
-└── app.manifest          # 应用清单
+├── Models/                 # 界面模型（BookmarkItem）
+├── Pages/                  # 页面视图
+│   ├── HomeView.axaml
+│   └── DocumentProcessingView.axaml
+├── Services/               # 导航、主题、页面索引服务
+├── ViewModels/             # 页面与主窗口 ViewModel
+├── Views/                  # 主窗口
+├── App.axaml(.cs)          # 应用入口与 DI 配置
+├── Program.cs
+└── ViewLocator.cs          # ViewModel → View 映射
 ```
 
-## 快速开始
-
-### 系统要求
-
-- .NET 6.0 或更高版本
-- 支持 Avalonia UI 的操作系统
-
-### 运行应用
-
-#### 使用 .NET CLI
+## 运行
 
 ```bash
-# 在解决方案根目录运行
+# 在解决方案根目录
 dotnet run --project Making.App/Making.App.csproj
-
-# 或在项目目录内运行
-cd Making.App
-dotnet run
 ```
 
-#### 使用 IDE
+或在 IDE 中把 `Making.App` 设为启动项目后运行。
 
-- **Rider**: 打开解决方案，右键点击 Making.App 项目，选择 "Run"
-- **Visual Studio**: 打开解决方案，设置 Making.App 为启动项目，点击 "Start Debugging" 或 "Start Without Debugging"
+## 页面与导航
 
-### 构建发布版本
+- `App.axaml.cs` 在 DI 中注册页面列表，并把列表注入 `PageNavigationService`
+- `MainWindow.axaml` 的 `SukiSideMenu` 直接绑定页面集合与 `ActivePage`
+- 选中菜单项会更新 `ActivePage`，`ViewLocator` 根据页面 ViewModel 创建对应视图
+- 文档处理页通过 `FileSelector` 委托打开文件选择器，避免 ViewModel 直接依赖 Avalonia 控件
+
+## 发布
 
 ```bash
-# 构建发布版本
-dotnet publish Making.App/Making.App.csproj -c Release -r <runtime-identifier>
-
-# 示例：构建 Windows 发布版本
-dotnet publish Making.App/Making.App.csproj -c Release -r win-x64
-
-# 示例：构建 macOS 发布版本
-dotnet publish Making.App/Making.App.csproj -c Release -r osx-x64
-
-# 示例：构建 Linux 发布版本
-dotnet publish Making.App/Making.App.csproj -c Release -r linux-x64
+dotnet publish Making.App/Making.App.csproj -c Release -r osx-arm64
 ```
 
-## 开发指南
-
-### 开发环境搭建
-
-1. 安装最新版本的 .NET SDK
-2. 安装支持 Avalonia UI 的 IDE（推荐 Rider 或 Visual Studio with Avalonia 扩展）
-3. 克隆项目仓库
-4. 打开解决方案
-
-### 项目架构
-
-#### MVVM 模式
-
-Making.App 采用 MVVM 架构模式：
-
-- **Model**: 数据模型和业务逻辑
-- **View**: UI 界面，使用 Avalonia XAML 编写
-- **ViewModel**: 连接 Model 和 View，处理 UI 逻辑和状态管理
-
-#### 页面导航
-
-应用使用 `PageNavigationService` 进行页面导航，支持在不同功能页面之间切换。
-
-### 添加新页面
-
-1. 在 `ViewModels/PageModels/` 目录下创建新的页面视图模型
-2. 在 `Views/` 目录下创建对应的 XAML 视图文件
-3. 在 `PageNavigationService` 中注册新页面
-4. 更新视图定位器（如果需要）
+运行时标识可按平台替换为 `win-x64`、`linux-x64` 等。
 
 ## 许可证
 
-本项目采用 MIT 许可证，详情请查看根目录下的 LICENSE 文件。
+MIT，详见根目录 [LICENSE](../LICENSE)。

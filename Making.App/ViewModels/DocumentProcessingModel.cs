@@ -1,12 +1,13 @@
 using System;
-using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
 using System.Reactive;
+using System.Reactive.Linq;
 using System.Threading.Tasks;
 using Jerky.Core;
+using Making.App.Models;
 using ReactiveUI;
-using SukiUI.Dialogs;
 
 namespace Making.App.ViewModels;
 
@@ -14,10 +15,30 @@ public class DocumentProcessingModel : PageViewBase
 {
     private string _documentPath = string.Empty;
     private string _status = "就绪";
-    private bool _isProcessing = false;
-    private Dictionary<string, string> _bookmarkDictionary = new();
+    private bool _isProcessing;
+    private bool _trimNumber;
+    private BookmarkItem? _selectedBookmark;
     private string _newBookmarkName = string.Empty;
     private string _newBookmarkValue = string.Empty;
+
+    public DocumentProcessingModel()
+    {
+        Title = "文档处理";
+        Description = "选择 Word 模板，配置书签后批量替换。";
+        Category = "文档";
+        AddTag("Word");
+        AddTag("书签");
+
+        SelectDocumentCommand = ReactiveCommand.CreateFromTask(SelectDocumentAsync);
+        AddBookmarkCommand = ReactiveCommand.Create(
+            AddBookmark,
+            this.WhenAnyValue(x => x.NewBookmarkName, name => !string.IsNullOrWhiteSpace(name)));
+        RemoveBookmarkCommand = ReactiveCommand.Create(
+            RemoveBookmark,
+            this.WhenAnyValue(x => x.SelectedBookmark)
+                .Select(bookmark => bookmark is not null));
+        ProcessDocumentCommand = ReactiveCommand.CreateFromTask(ProcessDocumentAsync);
+    }
 
     public string DocumentPath
     {
@@ -37,10 +58,24 @@ public class DocumentProcessingModel : PageViewBase
         set => this.RaiseAndSetIfChanged(ref _isProcessing, value);
     }
 
-    public Dictionary<string, string> BookmarkDictionary
+    /// <summary>
+    /// 是否忽略书签末尾的数字，例如 Item1/Item2 都匹配 Item。
+    /// </summary>
+    public bool TrimNumber
     {
-        get => _bookmarkDictionary;
-        set => this.RaiseAndSetIfChanged(ref _bookmarkDictionary, value);
+        get => _trimNumber;
+        set => this.RaiseAndSetIfChanged(ref _trimNumber, value);
+    }
+
+    /// <summary>
+    /// 当前配置的书签替换项。使用可观察集合以便界面实时刷新。
+    /// </summary>
+    public ObservableCollection<BookmarkItem> BookmarkItems { get; } = new();
+
+    public BookmarkItem? SelectedBookmark
+    {
+        get => _selectedBookmark;
+        set => this.RaiseAndSetIfChanged(ref _selectedBookmark, value);
     }
 
     public string NewBookmarkName
@@ -60,74 +95,80 @@ public class DocumentProcessingModel : PageViewBase
     public ReactiveCommand<Unit, Unit> RemoveBookmarkCommand { get; }
     public ReactiveCommand<Unit, Unit> ProcessDocumentCommand { get; }
 
-    private readonly ISukiDialogManager _dialogManager;
-    
-    public DocumentProcessingModel(ISukiDialogManager dialogManager)
-    {
-        _dialogManager = dialogManager;
-        
-        // 初始化标题
-        Title = "文档处理";
-        
-        // 初始化命令
-        SelectDocumentCommand = ReactiveCommand.CreateFromTask(SelectDocumentAsync);
-        AddBookmarkCommand = ReactiveCommand.Create(AddBookmark);
-        RemoveBookmarkCommand = ReactiveCommand.CreateFromTask(RemoveBookmarkAsync);
-        ProcessDocumentCommand = ReactiveCommand.CreateFromTask(ProcessDocumentAsync);
-    }
-    
-    // 构造函数重载，用于设计时数据
-    public DocumentProcessingModel()
-        : this(new SukiDialogManager())
-    {
-        // 初始化标题
-        Title = "文档处理";
-    }
-    
     // 定义文件选择委托
     public delegate Task<string> FileSelectionDelegate();
-    
-    // 文件选择委托实例
+
+    // 文件选择委托实例（由视图注入，避免 ViewModel 直接依赖 Avalonia）
     public FileSelectionDelegate? FileSelector { get; set; }
-    
+
     private async Task SelectDocumentAsync()
     {
         Status = "选择文档...";
-        
-        if (FileSelector != null)
+
+        if (FileSelector == null)
         {
-            var selectedPath = await FileSelector();
-            if (!string.IsNullOrWhiteSpace(selectedPath))
-            {
-                DocumentPath = selectedPath;
-                Status = "文档已选择";
-            }
-            else
-            {
-                Status = "未选择文档";
-            }
+            Status = "文件选择功能未实现";
+            return;
+        }
+
+        var selectedPath = await FileSelector();
+
+        if (!string.IsNullOrWhiteSpace(selectedPath))
+        {
+            DocumentPath = selectedPath;
+            Status = "文档已选择";
         }
         else
         {
-            Status = "文件选择功能未实现";
+            Status = "未选择文档";
         }
     }
-    
+
     private void AddBookmark()
     {
-        if (!string.IsNullOrWhiteSpace(NewBookmarkName))
+        var name = NewBookmarkName.Trim();
+
+        if (string.IsNullOrWhiteSpace(name))
         {
-            BookmarkDictionary[NewBookmarkName] = NewBookmarkValue;
-            NewBookmarkName = string.Empty;
-            NewBookmarkValue = string.Empty;
+            Status = "书签名称不能为空";
+            return;
         }
+
+        var existing = BookmarkItems.FirstOrDefault(
+            item => string.Equals(item.Name, name, StringComparison.Ordinal));
+
+        if (existing != null)
+        {
+            var index = BookmarkItems.IndexOf(existing);
+            var updated = new BookmarkItem(name, NewBookmarkValue);
+            BookmarkItems[index] = updated;
+            SelectedBookmark = updated;
+            Status = $"已更新书签 {name}";
+        }
+        else
+        {
+            BookmarkItems.Add(new BookmarkItem(name, NewBookmarkValue));
+            Status = $"已添加书签 {name}";
+        }
+
+        NewBookmarkName = string.Empty;
+        NewBookmarkValue = string.Empty;
     }
-    
-    private async Task RemoveBookmarkAsync()
+
+    private void RemoveBookmark()
     {
-        // 这里需要实现书签删除逻辑，可能需要对话框确认
+        if (SelectedBookmark == null)
+        {
+            Status = "请先选择要删除的书签";
+            return;
+        }
+
+        var name = SelectedBookmark.Name;
+        BookmarkItems.Remove(SelectedBookmark);
+        SelectedBookmark = null;
+        Status = $"已删除书签 {name}";
     }
-    
+
     private async Task ProcessDocumentAsync()
     {
         if (string.IsNullOrWhiteSpace(DocumentPath) || !File.Exists(DocumentPath))
@@ -135,22 +176,32 @@ public class DocumentProcessingModel : PageViewBase
             Status = "错误：请选择有效的文档文件";
             return;
         }
-        
-        if (BookmarkDictionary.Count == 0)
+
+        if (BookmarkItems.Count == 0)
         {
             Status = "错误：请添加至少一个书签";
             return;
         }
-        
+
         try
         {
             IsProcessing = true;
             Status = "正在处理文档...";
-            
-            var engine = new JerkyEngine(DocumentPath);
-            var result = await engine.ReplaceBookmarksAsync(BookmarkDictionary.ToDictionary(kvp => kvp.Key, kvp => (object)kvp.Value));
-            
-            Status = $"处理完成，共替换 {result} 处书签";
+
+            var replacements = BookmarkItems.ToDictionary(
+                item => item.Name,
+                item => (object)item.Value);
+
+            var engine = new JerkyEngine(DocumentPath)
+            {
+                TrimNumber = TrimNumber
+            };
+
+            var result = await engine.ReplaceBookmarksAsync(replacements);
+
+            Status = result == 0
+                ? "处理完成，但没有匹配到任何书签"
+                : $"处理完成，共替换 {result} 处书签";
         }
         catch (Exception ex)
         {

@@ -1,4 +1,5 @@
 using System.IO.Packaging;
+using System.Xml.Linq;
 using Jerky.Core;
 
 namespace Jerky.Test;
@@ -11,7 +12,7 @@ public class JerkyEngineTests
     public void Setup()
     {
         // 创建临时 DOCX 文件路径
-        _tempDocxPath = Path.GetTempFileName() + ".docx";
+        _tempDocxPath = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.docx");
 
         // 创建一个简单的 DOCX 文件，包含书签
         CreateTestDocxFile(_tempDocxPath);
@@ -102,45 +103,149 @@ public class JerkyEngineTests
     }
 
     [Test]
-    public async Task ReplaceBookmarksAsync_ShouldReplaceBookmarksWithTrimNumber_WhenTrimNumberIsTrue()
+    public async Task ReplaceBookmarksAsync_ShouldPreserveRunFormatting_WhenBookmarkHasFormattedRun()
     {
         // Arrange
+        RecreateTestDocxFile("""
+            <w:p>
+              <w:bookmarkStart w:id="10" w:name="BoldBookmark"/>
+              <w:r>
+                <w:rPr><w:b/></w:rPr>
+                <w:t>Original</w:t>
+              </w:r>
+              <w:bookmarkEnd w:id="10"/>
+            </w:p>
+            """);
+
+        var engine = new JerkyEngine(_tempDocxPath);
+        var replacements = new Dictionary<string, object>
+        {
+            ["BoldBookmark"] = "BoldValue"
+        };
+
+        // Act
+        var replacedCount = await engine.ReplaceBookmarksAsync(replacements);
+
+        // Assert
+        Assert.That(replacedCount, Is.EqualTo(1));
+
+        XNamespace w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+        var document = XDocument.Parse(ExtractDocumentContent(_tempDocxPath));
+        var replacedRun = document
+            .Descendants(w + "r")
+            .Single(run => run.Value == "BoldValue");
+
+        Assert.That(replacedRun.Element(w + "rPr")?.Element(w + "b"), Is.Not.Null);
+    }
+
+    [Test]
+    public async Task ReplaceBookmarksAsync_ShouldPreserveParagraphs_WhenBookmarkSpansMultipleParagraphs()
+    {
+        // Arrange
+        RecreateTestDocxFile("""
+            <w:p>
+              <w:bookmarkStart w:id="10" w:name="MultiParagraph"/>
+              <w:r><w:t>First</w:t></w:r>
+            </w:p>
+            <w:p>
+              <w:r><w:t>Second</w:t></w:r>
+              <w:bookmarkEnd w:id="10"/>
+            </w:p>
+            """);
+
+        var engine = new JerkyEngine(_tempDocxPath);
+        var replacements = new Dictionary<string, object>
+        {
+            ["MultiParagraph"] = "Replacement"
+        };
+
+        // Act
+        var replacedCount = await engine.ReplaceBookmarksAsync(replacements);
+
+        // Assert
+        Assert.That(replacedCount, Is.EqualTo(1));
+
+        XNamespace w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+        var document = XDocument.Parse(ExtractDocumentContent(_tempDocxPath));
+        var paragraphs = document.Descendants(w + "p").ToList();
+
+        Assert.That(paragraphs, Has.Count.EqualTo(2));
+        Assert.That(paragraphs[0].Value, Is.EqualTo("Replacement"));
+        Assert.That(paragraphs[1].Value, Is.Empty);
+        Assert.That(document.Descendants(w + "bookmarkEnd"), Has.Exactly(1).Items);
+    }
+
+    [Test]
+    public async Task ReplaceBookmarksAsync_ShouldReplaceAllNumberedBookmarks_WhenTrimNumberIsTrue()
+    {
+        // Arrange
+        RecreateTestDocxFile("""
+            <w:p><w:bookmarkStart w:id="1" w:name="Item1"/><w:r><w:t>First</w:t></w:r><w:bookmarkEnd w:id="1"/></w:p>
+            <w:p><w:bookmarkStart w:id="2" w:name="Item2"/><w:r><w:t>Second</w:t></w:r><w:bookmarkEnd w:id="2"/></w:p>
+            <w:p><w:bookmarkStart w:id="3" w:name="Other"/><w:r><w:t>OtherValue</w:t></w:r><w:bookmarkEnd w:id="3"/></w:p>
+            """);
+
         var engine = new JerkyEngine(_tempDocxPath)
         {
             TrimNumber = true
         };
-
-        // 调试：输出测试文档的内容
-        string docContentBefore = ExtractDocumentContent(_tempDocxPath);
-        Console.WriteLine("Document content before replacement:");
-        Console.WriteLine(docContentBefore);
-
-        // 测试简单的替换，不使用 TrimNumber
-        var engine2 = new JerkyEngine(_tempDocxPath);
-        engine2.TrimNumber = false;
-
         var replacements = new Dictionary<string, object>
         {
-            { "TestBookmark1", "TrimmedValue" }
+            ["Item"] = "Replaced"
         };
 
         // Act
-        int replacedCount = await engine2.ReplaceBookmarksAsync(replacements);
+        var replacedCount = await engine.ReplaceBookmarksAsync(replacements);
 
         // Assert
-        // 只替换 TestBookmark1
-        Assert.That(replacedCount, Is.AtLeast(0));
+        Assert.That(replacedCount, Is.EqualTo(2));
 
-        // 验证文档中确实包含替换后的值
-        string docContentAfter = ExtractDocumentContent(_tempDocxPath);
-        Console.WriteLine("Document content after replacement:");
-        Console.WriteLine(docContentAfter);
+        XNamespace w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+        var paragraphs = XDocument
+            .Parse(ExtractDocumentContent(_tempDocxPath))
+            .Descendants(w + "p")
+            .Select(paragraph => paragraph.Value)
+            .ToList();
+
+        Assert.That(paragraphs, Is.EqualTo(new[] { "Replaced", "Replaced", "OtherValue" }));
+    }
+
+    [Test]
+    public async Task ReplaceBookmarksAsync_ShouldInsertValue_WhenBookmarkIsEmpty()
+    {
+        // Arrange
+        RecreateTestDocxFile("""
+            <w:p>
+              <w:bookmarkStart w:id="5" w:name="EmptyBookmark"/>
+              <w:bookmarkEnd w:id="5"/>
+            </w:p>
+            """);
+
+        var engine = new JerkyEngine(_tempDocxPath);
+        var replacements = new Dictionary<string, object>
+        {
+            ["EmptyBookmark"] = "Filled"
+        };
+
+        // Act
+        var replacedCount = await engine.ReplaceBookmarksAsync(replacements);
+
+        // Assert
+        Assert.That(replacedCount, Is.EqualTo(1));
+
+        XNamespace w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+        var paragraph = XDocument
+            .Parse(ExtractDocumentContent(_tempDocxPath))
+            .Descendants(w + "p")
+            .Single();
+
+        Assert.That(paragraph.Value, Is.EqualTo("Filled"));
     }
 
     /// <summary>
     /// 创建一个简单的测试 DOCX 文件，包含书签
     /// </summary>
-    private void CreateTestDocxFile(string filePath)
+    private void CreateTestDocxFile(string filePath, string? documentXml = null)
     {
         using Package package = Package.Open(filePath, FileMode.Create);
         // 添加 [Content_Types].xml
@@ -153,7 +258,7 @@ public class JerkyEngineTests
         AddWordRelsFile(package);
 
         // 添加 word/document.xml，包含书签
-        AddDocumentXmlFile(package);
+        AddDocumentXmlFile(package, documentXml ?? CreateDefaultDocumentXml());
 
         // 添加 word/numbering.xml
         AddNumberingXmlFile(package);
@@ -174,12 +279,54 @@ public class JerkyEngineTests
     /// <summary>
     /// 提取 DOCX 文件中的 document.xml 内容
     /// </summary>
-    private string ExtractDocumentContent(string filePath)
+    private static string ExtractDocumentContent(string filePath)
     {
         using Package package = Package.Open(filePath, FileMode.Open);
         PackagePart part = package.GetPart(new Uri("/word/document.xml", UriKind.Relative));
         using StreamReader reader = new StreamReader(part.GetStream());
         return reader.ReadToEnd();
+    }
+
+    /// <summary>
+    /// 用自定义的 body 内容重建测试文档。
+    /// </summary>
+    private void RecreateTestDocxFile(string body)
+    {
+        if (File.Exists(_tempDocxPath))
+        {
+            File.Delete(_tempDocxPath);
+        }
+
+        CreateTestDocxFile(_tempDocxPath, CreateDocumentXml(body));
+    }
+
+    private static string CreateDocumentXml(string body)
+    {
+        return "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>" +
+               "<w:document xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" " +
+               "xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\">" +
+               "<w:body>" + body + "</w:body>" +
+               "</w:document>";
+    }
+
+    private static string CreateDefaultDocumentXml()
+    {
+        return CreateDocumentXml(
+            "<w:p>" +
+            "  <w:bookmarkStart w:id=\"0\" w:name=\"TestBookmark1\"/>" +
+            "  <w:r><w:t>OriginalValue1</w:t></w:r>" +
+            "  <w:bookmarkEnd w:id=\"0\"/>" +
+            "</w:p>" +
+            "<w:p>" +
+            "  <w:bookmarkStart w:id=\"1\" w:name=\"TestBookmark2\"/>" +
+            "  <w:r><w:t>OriginalValue2</w:t></w:r>" +
+            "  <w:bookmarkEnd w:id=\"1\"/>" +
+            "</w:p>" +
+            "<w:p>" +
+            "  <w:bookmarkStart w:id=\"2\" w:name=\"TestBookmark11\"/>" +
+            "  <w:r><w:t>OriginalValue11</w:t></w:r>" +
+            "  <w:bookmarkEnd w:id=\"2\"/>" +
+            "</w:p>");
     }
 
     #region Helper methods to create DOCX structure
@@ -237,39 +384,11 @@ public class JerkyEngineTests
         writer.Write(content);
     }
 
-    private void AddDocumentXmlFile(Package package)
+    private void AddDocumentXmlFile(Package package, string content)
     {
         Uri uri = new Uri("/word/document.xml", UriKind.Relative);
         PackagePart part = package.CreatePart(uri,
             "application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml");
-
-        // 包含书签的 document.xml 内容
-        string content = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>" +
-                         "<w:document xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\">" +
-                         "  <w:body>" +
-                         "    <w:p>" +
-                         "      <w:bookmarkStart w:id=\"0\" w:name=\"TestBookmark1\"/>" +
-                         "      <w:r>" +
-                         "        <w:t>OriginalValue1</w:t>" +
-                         "      </w:r>" +
-                         "      <w:bookmarkEnd w:id=\"0\"/>" +
-                         "    </w:p>" +
-                         "    <w:p>" +
-                         "      <w:bookmarkStart w:id=\"1\" w:name=\"TestBookmark2\"/>" +
-                         "      <w:r>" +
-                         "        <w:t>OriginalValue2</w:t>" +
-                         "      </w:r>" +
-                         "      <w:bookmarkEnd w:id=\"1\"/>" +
-                         "    </w:p>" +
-                         "    <w:p>" +
-                         "      <w:bookmarkStart w:id=\"2\" w:name=\"TestBookmark11\"/>" +
-                         "      <w:r>" +
-                         "        <w:t>OriginalValue11</w:t>" +
-                         "      </w:r>" +
-                         "      <w:bookmarkEnd w:id=\"2\"/>" +
-                         "    </w:p>" +
-                         "  </w:body>" +
-                         "</w:document>";
 
         using StreamWriter writer = new StreamWriter(part.GetStream());
         writer.Write(content);

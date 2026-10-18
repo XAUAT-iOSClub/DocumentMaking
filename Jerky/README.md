@@ -2,147 +2,108 @@
 
 ## 介绍
 
-Jerky 是一个强大的文档处理引擎，专注于 Word 文档中的书签替换功能。它允许开发者轻松地将动态内容插入到 Word 模板中，适用于生成报告、合同、证书等各种文档。
+Jerky 是 DocumentMaking 的核心库，用于替换 Word（`.docx`）模板中的书签内容，适合生成报告、合同、证书等文档。
 
 ## 功能特性
 
-- 支持 Word 文档 (.docx) 的书签替换
-- 异步 API 设计，提高性能
-- 支持批量替换多个书签
-- 智能处理同名书签（通过 TrimNumber 属性）
-- 简单易用的 API 接口
+- 按书签名称替换文本，支持一次处理多个书签
+- 支持跨段落书签：只移除书签范围内的 run，保留段落、表格等内容控件结构
+- 新内容继承书签内第一个 run 的字符格式（加粗、字号、颜色等）
+- `TrimNumber`：忽略书签名称末尾的数字，让 `Item1`、`Item2` 匹配同一个键
+- 异步 API，结果直接写回原文件
 
-## 技术栈
+## 环境要求
 
-- .NET 平台
-- 使用 OpenXML 格式处理 Word 文档
-- 异步编程模型
+- .NET 10 SDK 或更高版本
 
-## 快速开始
+## 引用方式
 
-### 安装
+项目尚未发布到 NuGet，推荐通过项目引用使用：
 
-通过 NuGet 安装 Jerky 包：
-
-```bash
-dotnet add package Jerky
+```xml
+<ItemGroup>
+  <ProjectReference Include="..\Jerky\Jerky.csproj" />
+</ItemGroup>
 ```
 
-### 基本使用
+## 基本使用
 
 ```csharp
 using Jerky.Core;
-using System.Collections.Generic;
 
-// 创建 JerkyEngine 实例
-var engine = new JerkyEngine("path/to/your/template.docx");
+var engine = new JerkyEngine("path/to/template.docx");
 
-// 准备书签字典
-var bookmarkReplacements = new Dictionary<string, object>
+var replacements = new Dictionary<string, object>
 {
     ["CompanyName"] = "西建大",
     ["UserName"] = "米粉",
     ["Date"] = "2025-12-15"
 };
 
-// 执行书签替换
-var replacedCount = await engine.ReplaceBookmarksAsync(bookmarkReplacements);
-
+var replacedCount = await engine.ReplaceBookmarksAsync(replacements);
 Console.WriteLine($"成功替换了 {replacedCount} 个书签");
 ```
 
-### 高级使用
+## 高级用法
 
-#### 处理同名书签
-
-当模板中存在多个相同名称的书签时，可以使用 TrimNumber 属性：
+### 处理带数字后缀的书签
 
 ```csharp
-var engine = new JerkyEngine("path/to/template.docx");
-engine.TrimNumber = true; // 启用去除数字后缀
-
-var replacements = new Dictionary<string, object>
+var engine = new JerkyEngine("path/to/template.docx")
 {
-    ["Item"] = "产品名称" // 会替换所有 Item1, Item2, Item3 等书签
+    TrimNumber = true
 };
 
-await engine.ReplaceBookmarksAsync(replacements);
+// 会替换 Item、Item1、Item2 …… 中所有去掉末尾数字后等于 Item 的书签
+await engine.ReplaceBookmarksAsync(new Dictionary<string, object>
+{
+    ["Item"] = "产品名称"
+});
 ```
+
+### 换行
+
+替换值中的 `\n`、`\r\n` 会转换为 Word 的换行符（`w:br`）。
+
+## API
+
+### `JerkyEngine(string path)`
+
+- `path`：Word 模板文件路径；路径会转换为绝对路径
+
+### `bool TrimNumber { get; set; }`
+
+是否忽略书签名称末尾的数字，默认 `false`。
+
+### `Task<int> ReplaceBookmarksAsync(IDictionary<string, object> bookmarkReplacements)`
+
+- `bookmarkReplacements`：书签名称 → 替换值
+- 返回成功替换的书签数量
+- 文件不存在时抛出 `FileNotFoundException`
 
 ## 项目结构
 
 ```
 Jerky/
-├── Core/             # 核心引擎实现
-│   └── JerkyEngine.cs
-├── Extension/        # 扩展方法
-│   └── StringExtensions.cs
-├── Helper/           # 辅助类
-│   ├── XMLHelper.cs  # XML 处理工具
-│   └── ZipHelper.cs  # ZIP 压缩处理工具
-├── doc/              # 文档
-│   ├── doxygen/      # Doxygen 配置
-│   └── html/         # 生成的 HTML 文档
-└── Jerky.csproj      # 项目文件
+├── Core/
+│   └── JerkyEngine.cs      # 书签替换核心逻辑
+├── Extension/
+│   └── StringExtensions.cs # RemoveTrailingDigits
+├── Helper/
+│   ├── XMLHelper.cs        # XML 读写
+│   └── ZipHelper.cs        # OPC / 包部件读写
+├── doc/                    # Doxygen 文档
+├── GlobalUsings.cs
+└── Jerky.csproj
 ```
 
-## 核心 API
-
-### JerkyEngine 类
-
-#### 构造函数
-
-```csharp
-public JerkyEngine(string path)
-```
-- `path`: Word 模板文件的路径
-
-#### 属性
-
-```csharp
-public bool TrimNumber { get; set; }
-```
-- 设置为 `true` 时，替换书签时会忽略数字后缀
-
-#### 方法
-
-```csharp
-public async Task<int> ReplaceBookmarksAsync(IDictionary<string, object> bookmarkReplacements)
-```
-- `bookmarkReplacements`: 包含书签名称和替换值的字典
-- 返回值：成功替换的书签数量
-
-## 开发指南
-
-### 构建项目
+## 构建与测试
 
 ```bash
-dotnet build Jerky.csproj
-```
-
-### 生成文档
-
-项目使用 Doxygen 生成文档：
-
-```bash
-cd doc/doxygen
-doxygen Doxyfile
-```
-
-生成的文档将输出到 `doc/html/` 目录。
-
-## 测试
-
-测试项目位于 `Jerky.Test/` 目录，运行测试：
-
-```bash
+dotnet build Jerky/Jerky.csproj
 dotnet test Jerky.Test/Jerky.Test.csproj
 ```
 
 ## 许可证
 
-本项目采用 MIT 许可证，详情请查看根目录下的 LICENSE 文件。
-
-## 贡献
-
-欢迎提交 Issue 和 Pull Request！
+MIT，详见根目录 [LICENSE](../LICENSE)。

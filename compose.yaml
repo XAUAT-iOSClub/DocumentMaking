@@ -1,7 +1,9 @@
-﻿services:
+services:
   making.webapi:
     image: making.webapi
     build:
       context: .
       dockerfile: Making.WebApi/Dockerfile
+    ports:
+      - "8080:8080"
 

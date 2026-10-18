@@ -1,60 +1,57 @@
 namespace Jerky.Core;
 
-/// <summary>
-/// Jerky引擎
-/// </summary>
-/// <remarks>进行书签替换操作</remarks>
-/// <example>
-/// <code>
-/// var path = "path/to/your docx file";
-/// var engine = new JerkyEngine(path);
-/// 
-/// var dict = new Dictionary&lt;string,string&gt;
-/// {
-///     ["XAUAT"] = "西建大",
-///     ["MIFANS"] = "米粉"
-/// };
-/// E
-/// var replacedTags = engine.ReplaceBookmarksAsync(dict).Result;
-/// // var replacedTags = await engine.ReplaceBookmarksAsync(dict);
-/// Console.WriteLine($"操作完成，共替换{replacedTags}处书签");
-/// </code>
-/// </example>
+///<summary>
+///Jerky 引擎
+///</summary>
+///<remarks>用于替换 Word 文档中的书签内容。</remarks>
+///<example>
+///<code>
+///var path = "path/to/your docx file";
+///var engine = new JerkyEngine(path);
+///
+///var dict = new Dictionary&lt;string, object&gt;
+///{
+///    ["XAUAT"] = "西建大",
+///    ["MIFANS"] = "米粉"
+///};
+///
+///var replacedTags = await engine.ReplaceBookmarksAsync(dict);
+///Console.WriteLine($"操作完成，共替换 {replacedTags} 处书签");
+///</code>
+///</example>
 public class JerkyEngine
 {
-    #region 字段
+    private static readonly XNamespace W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
 
-    private readonly string? _path;
+    private readonly string _path;
 
-    #endregion
-
-    #region 属性
-
-    /// <summary>
-    /// 是否去除数字
-    /// </summary>
-    /// <remarks>若出现模板中多个书签对应同一个值时，可以将此值设为True,并且书签后可加数字用于区分，替换时将忽略书签后的数字</remarks>
+    ///<summary>
+    ///是否去除书签名称末尾的数字
+    ///</summary>
+    ///<remarks>
+    ///若模板中多个书签对应同一个值，可将此值设为 <c>true</c>，并在书签后加数字用于区分，
+    ///替换时将忽略书签后的数字（例如 Item1、Item2 都匹配 Item）。
+    ///</remarks>
     public bool TrimNumber { get; set; }
 
-    #endregion
-
-    #region 公共方法
-
-    /// <summary>
-    /// 构造方法
-    /// </summary>
-    /// <param name="path">文档路径</param>
+    ///<summary>
+    ///构造方法
+    ///</summary>
+    ///<param name="path">文档路径</param>
     public JerkyEngine(string path)
     {
-        _path = path;
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+
+        _path = Path.GetFullPath(path);
     }
 
-    /// <summary>
-    /// 替换书签
-    /// </summary>
-    /// <param name="bookmarkReplacements">书签字典&lt;书签名称,书签值(字符串替换)&gt;</param>
-    /// <returns></returns>
-    /// <exception cref="FileNotFoundException">模板文件不存在</exception>
+    ///<summary>
+    ///替换书签
+    ///</summary>
+    ///<param name="bookmarkReplacements">书签字典&lt;书签名称, 书签值&gt;</param>
+    ///<returns>成功替换的书签数量</returns>
+    ///<exception cref="ArgumentNullException">书签字典为 null</exception>
+    ///<exception cref="FileNotFoundException">模板文件不存在</exception>
     public async Task<int> ReplaceBookmarksAsync(IDictionary<string, object> bookmarkReplacements)
     {
         ArgumentNullException.ThrowIfNull(bookmarkReplacements);
@@ -64,103 +61,195 @@ public class JerkyEngine
             throw new FileNotFoundException("文件不存在", _path);
         }
 
+        if (bookmarkReplacements.Count == 0)
+        {
+            return 0;
+        }
+
         return await ReplaceBookmarksInnerAsync(bookmarkReplacements);
     }
 
-    #endregion
-
-    #region 私有方法
-
     private async Task<int> ReplaceBookmarksInnerAsync(IDictionary<string, object> bookmarkReplacements)
     {
-        var tempFilePath = Path.GetTempFileName();
-        if (_path != null)
+        // 临时文件放在目标目录中，这样写回时可以使用原子的 File.Move。
+        var directory = Path.GetDirectoryName(_path) ?? Directory.GetCurrentDirectory();
+        var tempFilePath = Path.Combine(
+            directory,
+            $".{Path.GetFileName(_path)}.{Guid.NewGuid():N}.tmp");
+
+        try
         {
             File.Copy(_path, tempFilePath, true);
 
-            using var package = ZipHelper.OpenPackage(tempFilePath, FileMode.Open);
+            int replacedCount;
 
-            var documentPart = ZipHelper.GetPackagePart(package, "/word/document.xml");
-            var documentContent = await ZipHelper.ReadPackagePartContentAsync(documentPart);
-
-            var document = XDocument.Parse(documentContent);
-
-            XNamespace w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
-
-            var count = 0;
-            foreach (var bookmark in bookmarkReplacements)
+            using (var package = ZipHelper.OpenPackage(tempFilePath, FileMode.Open))
             {
-                var allBookmarks = document.Descendants(w + "bookmarkStart").ToList();
-                // 调试：输出书签数量
-                Debug.WriteLine($"Found {allBookmarks.Count} bookmarkStart elements");
+                var documentPart = ZipHelper.GetPackagePart(package, "/word/document.xml");
+                var documentContent = await ZipHelper.ReadPackagePartContentAsync(documentPart);
+                var document = XDocument.Parse(documentContent);
 
-                // 调试：输出每个书签的名称
-                foreach (var nameAttr in allBookmarks.Select(bm => bm.Attribute(w + "name")))
+                replacedCount = ReplaceBookmarks(document, bookmarkReplacements);
+
+                if (replacedCount > 0)
                 {
-                    Debug.WriteLine($"Bookmark name: {nameAttr?.Value}");
-                }
-
-                var bookmarkStarts = TrimNumber
-                    ? allBookmarks.Where(b =>
-                    {
-                        var nameAttr = b.Attribute(w + "name");
-                        if (nameAttr == null)
-                            return false;
-
-                        var name = nameAttr.Value;
-                        var trimmedName = name.RemoveTrailingDigits();
-                        Debug.WriteLine(
-                            $"Bookmark: {name}, Trimmed: {trimmedName}, Key: {bookmark.Key}, Match: {trimmedName == bookmark.Key}");
-                        return trimmedName == bookmark.Key;
-                    })
-                    : allBookmarks.Where(b =>
-                    {
-                        var nameAttr = b.Attribute(w + "name");
-                        Debug.WriteLine(
-                            $"Bookmark: {nameAttr?.Value}, Key: {bookmark.Key}, Match: {nameAttr?.Value == bookmark.Key}");
-                        return b.Attribute(w + "name")?.Value == bookmark.Key;
-                    });
-
-
-                // 调试：输出匹配的书签数量
-                var xElements = bookmarkStarts as XElement[] ?? bookmarkStarts.ToArray();
-                Debug.WriteLine($"Matching bookmarks for {bookmark.Key}: {xElements.Length}");
-
-                foreach (var bookmarkStart in xElements)
-                {
-                    var bookmarkId = bookmarkStart.Attribute(w + "id")?.Value;
-
-                    var bookmarkEnd = document.Descendants(w + "bookmarkEnd")
-                        .FirstOrDefault(b => b.Attribute(w + "id")?.Value == bookmarkId);
-
-                    if (bookmarkEnd != null)
-                    {
-                        var elementsBetween =
-                            bookmarkStart.ElementsAfterSelf().TakeWhile(e => e != bookmarkEnd).ToList();
-                        foreach (var element in elementsBetween)
-                        {
-                            element.Remove();
-                        }
-
-                        bookmarkStart.AddAfterSelf(new XElement(w + "r",
-                            new XElement(w + "t", bookmark.Value?.ToString() ?? string.Empty)));
-                        count++;
-                    }
+                    await ZipHelper.WritePackagePartContentAsync(
+                        documentPart,
+                        document.ToString(SaveOptions.DisableFormatting));
                 }
             }
 
-            var updatedContent = document.ToString();
-            await ZipHelper.WritePackagePartContentAsync(documentPart, updatedContent);
+            if (replacedCount > 0)
+            {
+                // 只有实际发生替换时才覆盖原文件，避免无意义的写入。
+                File.Move(tempFilePath, _path, true);
+            }
 
-            ZipHelper.ClosePackage(package);
-            File.Copy(tempFilePath, _path, true);
-            File.Delete(tempFilePath);
-
-            return count;
+            return replacedCount;
         }
-
-        return -1;
+        finally
+        {
+            if (File.Exists(tempFilePath))
+            {
+                File.Delete(tempFilePath);
+            }
+        }
     }
 
-    #endregion
+    private int ReplaceBookmarks(XDocument document, IDictionary<string, object> bookmarkReplacements)
+    {
+        var replacedCount = 0;
+        var replacedBookmarkIds = new HashSet<string>(StringComparer.Ordinal);
+
+        foreach (var (bookmarkName, bookmarkValue) in bookmarkReplacements)
+        {
+            var replacementText = bookmarkValue?.ToString() ?? string.Empty;
+
+            var bookmarkStarts = document
+                .Descendants(W + "bookmarkStart")
+                .Where(start => IsBookmarkMatch(start, bookmarkName))
+                .ToList();
+
+            foreach (var bookmarkStart in bookmarkStarts)
+            {
+                var bookmarkId = bookmarkStart.Attribute(W + "id")?.Value;
+
+                // 同一个书签可能被多个键匹配（TrimNumber 场景），只替换一次。
+                if (bookmarkId is null || !replacedBookmarkIds.Add(bookmarkId))
+                {
+                    continue;
+                }
+
+                var bookmarkEnd = FindBookmarkEnd(document, bookmarkId);
+
+                if (bookmarkEnd is null)
+                {
+                    continue;
+                }
+
+                if (ReplaceBookmarkContent(document, bookmarkStart, bookmarkEnd, replacementText))
+                {
+                    replacedCount++;
+                }
+            }
+        }
+
+        return replacedCount;
+    }
+
+    private bool IsBookmarkMatch(XElement bookmarkStart, string bookmarkName)
+    {
+        var name = bookmarkStart.Attribute(W + "name")?.Value;
+
+        if (name is null)
+        {
+            return false;
+        }
+
+        return TrimNumber
+            ? string.Equals(name.RemoveTrailingDigits(), bookmarkName, StringComparison.Ordinal)
+            : string.Equals(name, bookmarkName, StringComparison.Ordinal);
+    }
+
+    private static XElement? FindBookmarkEnd(XDocument document, string bookmarkId)
+    {
+        return document
+            .Descendants(W + "bookmarkEnd")
+            .FirstOrDefault(end => string.Equals(
+                end.Attribute(W + "id")?.Value,
+                bookmarkId,
+                StringComparison.Ordinal));
+    }
+
+    ///<summary>
+    ///将书签范围内的文本替换为指定内容。
+    ///</summary>
+    ///<remarks>
+    ///只移除范围内的 run，并保留段落、表格、内容控件等结构，
+    ///这样即使书签跨段落也不会删除整段内容。新 run 会继承第一个 run 的格式。
+    ///</remarks>
+    private static bool ReplaceBookmarkContent(
+        XDocument document,
+        XElement bookmarkStart,
+        XElement bookmarkEnd,
+        string replacementText)
+    {
+        if (!bookmarkStart.IsBefore(bookmarkEnd))
+        {
+            return false;
+        }
+
+        var runsInRange = document
+            .DescendantNodes()
+            .OfType<XElement>()
+            .Where(element => element.Name == W + "r" &&
+                              element.IsAfter(bookmarkStart) &&
+                              element.IsBefore(bookmarkEnd))
+            .ToList();
+
+        var formatting = runsInRange
+            .Select(run => run.Element(W + "rPr"))
+            .FirstOrDefault(runProperties => runProperties is not null) is { } sourceFormatting
+            ? new XElement(sourceFormatting)
+            : null;
+
+        foreach (var run in runsInRange)
+        {
+            run.Remove();
+        }
+
+        bookmarkStart.AddAfterSelf(CreateRun(replacementText, formatting));
+
+        return true;
+    }
+
+    private static XElement CreateRun(string text, XElement? formatting)
+    {
+        var run = new XElement(W + "r");
+
+        if (formatting is not null)
+        {
+            run.Add(formatting);
+        }
+
+        var lines = text
+            .Replace("\r\n", "\n", StringComparison.Ordinal)
+            .Replace('\r', '\n')
+            .Split('\n');
+
+        for (var i = 0; i < lines.Length; i++)
+        {
+            if (i > 0)
+            {
+                run.Add(new XElement(W + "br"));
+            }
+
+            run.Add(new XElement(
+                W + "t",
+                new XAttribute(XNamespace.Xml + "space", "preserve"),
+                lines[i]));
+        }
+
+        return run;
+    }
 }
