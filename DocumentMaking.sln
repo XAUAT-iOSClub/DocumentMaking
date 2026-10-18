@@ -18,6 +18,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Jerky.Test", "Jerky.Test\Je
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Making.App", "Making.App\Making.App.csproj", "{590B3774-4AC7-4E1D-971A-0BAA1FBBB169}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Making.WebApi.Tests", "Making.WebApi.Tests\Making.WebApi.Tests.csproj", "{562008F0-D033-427F-9646-CA361FE34583}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -40,6 +42,10 @@ Global
 		{590B3774-4AC7-4E1D-971A-0BAA1FBBB169}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{590B3774-4AC7-4E1D-971A-0BAA1FBBB169}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{590B3774-4AC7-4E1D-971A-0BAA1FBBB169}.Release|Any CPU.Build.0 = Release|Any CPU
+		{562008F0-D033-427F-9646-CA361FE34583}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{562008F0-D033-427F-9646-CA361FE34583}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{562008F0-D033-427F-9646-CA361FE34583}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{562008F0-D033-427F-9646-CA361FE34583}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
